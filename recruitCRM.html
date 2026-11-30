@@ -176,6 +176,14 @@ const {useState,useCallback,useEffect,Fragment} = React;
 const SUPABASE_URL = "https://wnzpeyrdtdxcodeezqxb.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InduenBleXJkdGR4Y29kZWV6cXhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjkyNzksImV4cCI6MjA5NDAwNTI3OX0.zd1AdzDm7S2qzA2xsXZatE1nJynAT3j2tN-tp2g6xlA";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Scorecard: record the day an interview was booked, so the weekly
+// Interviews figure counts bookings made this week (job pipeline, submittals
+// and speculative CVs alike) rather than the CV-sent date.
+const INTERVIEW_BOOKED_RE=/^Interview booked:/;
+const logInterviewBooked=async(cand,where)=>{
+  if(!cand?.id)return;
+  try{await db.from("activity_log").insert({entity_type:"candidate",entity_id:cand.id,entity_name:cand.name||"",activity_type:"Note",subject:`Interview booked: ${cand.name||"Candidate"}${where?` – ${where}`:""}`,body:null});}catch(e){}
+};
 
 const ACCENT = "#2e7a2c";
 
@@ -4803,6 +4811,9 @@ function AddCandToJobModal({job, existingIds, onClose, onAdded}){
     const rows=selected.map(cid=>({job_id:job.id,candidate_id:cid,stage,notes:""}));
     const{error}=await db.from("job_candidates").insert(rows);
     if(!error) await Promise.all(selected.map(cid=>syncCandidateStatus(cid)));
+    if(!error&&(stage==="Interview"||stage==="2nd Interview")){
+      await Promise.all(selected.map(cid=>{const c=candidates.find(x=>x.id===cid)||{id:cid};return logInterviewBooked(c,`${job.title||"job"}${stage==="2nd Interview"?" (2nd interview)":""}`);}));
+    }
     setSaving(false);
     if(error){setErr(error.message);return;}
     onAdded();onClose();
@@ -4908,6 +4919,7 @@ function JobPipelinePage({job, onBack}){
     setMovingId(entry.id);
     await db.from("job_candidates").update({stage:newStage}).eq("id",entry.id);
     await syncCandidateStatus(entry.candidates?.id);
+    if((newStage==="Interview"||newStage==="2nd Interview")&&entry.stage!==newStage)await logInterviewBooked(entry.candidates,`${job.title||"job"}${newStage==="2nd Interview"?" (2nd interview)":""}`);
     // A placement fills the job — take it off the live list automatically
     if(newStage==="Placed"&&job.status!=="Filled"){
       await db.from("jobs").update({status:"Filled"}).eq("id",job.id);
@@ -6185,7 +6197,11 @@ function SubmittalsPage(){
   };
 
   const updateStatus=async(id,status)=>{
-    await db.from("submittals").update({status}).eq("id",id);load();
+    const r=rows.find(x=>x.id===id);
+    await db.from("submittals").update({status}).eq("id",id);
+    if(status==="Interview Booked"&&r&&r.status!=="Interview Booked")
+      await logInterviewBooked({id:r.candidate_id,name:r.candidates?.name},r.jobs?.companies?.name||noteField(r.notes,"Company")||r.jobs?.title||"");
+    load();
   };
 
   const statusColor=st=>({
@@ -6756,8 +6772,8 @@ function WeeklyScorecard({setPage}){
     const w0=weekStart();const from=new Date(w0);from.setDate(from.getDate()-28);
     const iso=from.toISOString();const isoDay=iso.slice(0,10);
     Promise.all([
-      db.from("activity_log").select("activity_type,entity_type,subject,created_at").gte("created_at",iso),
-      db.from("submittals").select("status,submitted_date,interview_date,created_at").or(`submitted_date.gte.${isoDay},interview_date.gte.${isoDay},created_at.gte.${iso}`),
+      db.from("activity_log").select("activity_type,entity_type,entity_id,subject,created_at").gte("created_at",iso),
+      db.from("submittals").select("candidate_id,status,submitted_date,interview_date,created_at").or(`submitted_date.gte.${isoDay},interview_date.gte.${isoDay},created_at.gte.${iso}`),
       db.from("placements").select("created_at").gte("created_at",iso),
       db.from("candidates").select("created_at").gte("created_at",iso),
     ]).then(([{data:acts},{data:subs},{data:pls},{data:cands}])=>{
@@ -6766,7 +6782,16 @@ function WeeklyScorecard({setPage}){
       const blank=()=>({calls:0,messages:0,client:0,cvs:0,interviews:0,placements:0,newCands:0});
       const B=[0,1,2,3,4].map(blank);
       const add=(d,k)=>{const b=bucket(d);if(b>=0&&b<=4)B[b][k]++;};
+      // Interviews: one per candidate per week, dated the day it was booked
+      const booked=new Set();
       (acts||[]).forEach(a=>{
+        if(!INTERVIEW_BOOKED_RE.test(a.subject||""))return;
+        const b=bucket(a.created_at);const key=b+"|"+(a.entity_id||a.subject);
+        if(b>=0&&b<=4&&!booked.has(key)){booked.add(key);B[b].interviews++;}
+      });
+      const bookedCands=new Set((acts||[]).filter(a=>INTERVIEW_BOOKED_RE.test(a.subject||"")).map(a=>a.entity_id));
+      (acts||[]).forEach(a=>{
+        if(INTERVIEW_BOOKED_RE.test(a.subject||""))return;
         if(a.entity_type==="company"){add(a.created_at,"client");return;}
         if(a.activity_type==="Call")add(a.created_at,"calls");
         else if(["Email","LinkedIn","WhatsApp"].includes(a.activity_type)&&!/^CV sent/.test(a.subject||""))add(a.created_at,"messages");
@@ -6774,6 +6799,7 @@ function WeeklyScorecard({setPage}){
       });
       (subs||[]).forEach(x=>{
         add(x.submitted_date||x.created_at,"cvs");
+        if(bookedCands.has(x.candidate_id))return; // already counted from its booking note
         if(x.interview_date)add(x.interview_date,"interviews");
         else if(["Interview Booked","Offer Made","Placed"].includes(x.status))add(x.submitted_date||x.created_at,"interviews");
       });
