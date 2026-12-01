@@ -156,6 +156,46 @@ body.dark .act.danger:hover{background:rgba(192,57,43,0.18)}
   .banner{padding:6px 12px;font-size:11px}
   .banner .banner-label{display:none}
 }
+/* ── Redesign (Dec 2026): brand sidebar, two-column dashboard, timeline, toasts, phone tab bar ── */
+.app-sidebar{background:linear-gradient(180deg,#1a3d1e 0%,#122a15 100%)!important}
+body.dark .dark-sidebar{background:linear-gradient(180deg,#0f2211 0%,#0a170c 100%)!important}
+.nav-head{color:rgba(205,225,190,0.5)}
+.nav-item{color:#c3d1bd}
+.nav-item:hover{background:rgba(160,208,69,0.10);color:#fff}
+.nav-item.on{background:rgba(160,208,69,0.20);color:#fff;box-shadow:inset 3px 0 0 #a0d045}
+.app-title{font-family:var(--g-face);font-weight:700!important;letter-spacing:-0.2px}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.dash-col{min-width:0}
+.dash-grid .today-tiles{grid-template-columns:1fr 1fr}
+.dash-grid .today-tile{align-items:center}
+.dash-grid .score-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1180px){.dash-grid{grid-template-columns:1fr}.dash-grid .today-tiles{grid-template-columns:repeat(4,1fr)}}
+.meet-line{position:relative;height:40px;margin:6px 0 8px;border-radius:9px;background:var(--bg2);overflow:hidden}
+.meet-hour{position:absolute;top:0;bottom:0;border-left:0.5px solid var(--br);font-size:9px;color:var(--t3);padding:2px 0 0 3px;font-variant-numeric:tabular-nums}
+.meet-block{position:absolute;top:14px;bottom:5px;border-radius:5px;background:var(--g-green);color:#fff;font-size:10px;font-weight:600;padding:3px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
+.meet-block:hover{filter:brightness(1.08)}
+.meet-block.past{background:rgba(95,169,43,0.38)}
+.meet-now{position:absolute;top:0;bottom:0;width:2px;background:#c0392b;border-radius:2px}
+.overdue-fold{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:9px;background:rgba(192,57,43,0.06);margin-top:12px}
+.pill-dot{width:6px;height:6px;border-radius:50%;margin-right:6px;display:inline-block;flex-shrink:0}
+.list-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.list-tools input{width:220px;padding:6px 10px;font-size:12px}
+.list-tools select{width:auto;padding:6px 28px 6px 10px;font-size:12px}
+.tob-chip{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;border-radius:10px;padding:1px 8px;margin-top:3px}
+.toast-wrap{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#16301a;color:#fff;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,0.22);animation:toastIn .22s ease}
+.toast.err{background:#a32d2d}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.mob-tabs{display:none}
+@media (max-width:760px){
+  .mob-tabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:800;background:var(--bg);border-top:0.5px solid var(--br);padding:5px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,0.06)}
+  .mob-tabs button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--t2);padding:4px 0;cursor:pointer;font-family:inherit}
+  .mob-tabs button.on{color:var(--g-deep);font-weight:700}
+  .app-content{padding-bottom:86px!important}
+  .toast-wrap{bottom:82px}
+  .list-tools input{width:100%}
+  .meet-hour.odd{display:none}
+}
 </style>
 </head>
 <body>
@@ -204,11 +244,11 @@ function getTarget(){
 const LOGO_DEV_TOKEN     = "";   // from logo.dev  → publishable key
 const BRANDFETCH_CLIENT_ID = ""; // from brandfetch.com → client ID
 // ──────────────────────────────────────────────────────────────────────────
-const SIDEBAR = "#1a1f2e";
+const SIDEBAR = "#16301a";
 
 const PILL_MAP = {
   "New":{bg:"rgba(91,101,119,0.10)",fg:"#5b6577"},"Active":{bg:"rgba(95,169,43,0.16)",fg:"#3b6d11"},
-  "Offer stage":{bg:"rgba(91,101,119,0.10)",fg:"#5b6577"},"Placed":{bg:"#e1f5ee",fg:"#0f6e56"},
+  "Offer stage":{bg:"rgba(127,119,221,0.14)",fg:"#534ab7"},"Offer":{bg:"rgba(127,119,221,0.14)",fg:"#534ab7"},"Placed":{bg:"#e1f5ee",fg:"#0f6e56"},
   "Interview":{bg:"rgba(212,83,126,0.12)",fg:"#993556"},"Pipeline":{bg:"rgba(186,117,23,0.14)",fg:"#854f0b"},
   "Open":{bg:"rgba(95,169,43,0.16)",fg:"#3b6d11"},"Filled":{bg:"#e1f5ee",fg:"#0f6e56"},
   "On hold":{bg:"rgba(186,117,23,0.14)",fg:"#854f0b"},"Cold":{bg:"#f1efe8",fg:"#5f5e5a"},
@@ -225,7 +265,7 @@ function getColor(name){let h=0;for(let c of(name||""))h=(h*31+c.charCodeAt(0))%
 function ini(name){return(name||"?").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();}
 function getKey(){return window._apiKey||localStorage.getItem("rcrm_key")||"";}
 
-function Pill({label}){const s=PILL_MAP[label]||{bg:"#f1efe8",fg:"#5f5e5a"};return <span style={{display:"inline-flex",alignItems:"center",padding:"2px 9px",borderRadius:10,fontSize:11,fontWeight:500,background:s.bg,color:s.fg}}>{label}</span>;}
+function Pill({label}){const s=PILL_MAP[label]||{bg:"#f1efe8",fg:"#5f5e5a"};return <span style={{display:"inline-flex",alignItems:"center",padding:"2px 9px",borderRadius:10,fontSize:11,fontWeight:600,background:s.bg,color:s.fg,whiteSpace:"nowrap"}}><span className="pill-dot" style={{background:s.fg}}/>{label}</span>;}
 function Av({name,size=30}){const{bg,fg}=getColor(name);return <div style={{width:size,height:size,borderRadius:"50%",background:bg,color:fg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size<36?11:14,fontWeight:500,flexShrink:0}}>{ini(name)}</div>;}
 // Company logo: manual override first, then the site favicon, falling back to
 // initials. Clearbit's logo API shut down in Dec 2025 and the replacements need
@@ -316,7 +356,16 @@ async function openCv(c){
 }
 function AiTag(){return <span style={{display:"flex",alignItems:"center",gap:5,fontSize:11,fontWeight:500,color:ACCENT,marginBottom:6}}>✦ Claude AI</span>;}
 function Err({msg}){return msg?<div className="err">{msg}</div>:null;}
-function Spin(){return <div style={{padding:"40px 0",textAlign:"center",color:"var(--t3)",fontSize:13}}><span className="spin"></span>Loading…</div>;}
+function Spin(){return <div aria-label="Loading" style={{padding:"12px 14px",display:"flex",flexDirection:"column",gap:9}}>{[0,1,2,3,4].map(i=><div key={i} style={{display:"flex",alignItems:"center",gap:10,opacity:1-i*0.16}}><div className="skel" style={{width:28,height:28,borderRadius:"50%",flexShrink:0}}/><div style={{flex:1}}><div className="skel" style={{height:11,width:`${55-i*6}%`,borderRadius:5}}/><div className="skel" style={{height:9,width:`${32+i*4}%`,borderRadius:5,marginTop:6}}/></div></div>)}</div>;}
+
+// ── Small "✓ Saved" pop-ups ──
+const toastBus={fn:null};
+function toast(msg,kind){try{toastBus.fn&&toastBus.fn(msg,kind);}catch(e){}}
+function ToastHost(){
+  const [list,setList]=useState([]);
+  useEffect(()=>{toastBus.fn=(msg,kind)=>{const id=Date.now()+Math.random();setList(l=>[...l.slice(-2),{id,msg,kind}]);setTimeout(()=>setList(l=>l.filter(x=>x.id!==id)),3000);};return()=>{toastBus.fn=null;};},[]);
+  return <div className="toast-wrap" aria-live="polite">{list.map(t=><div key={t.id} className={"toast"+(t.kind==="err"?" err":"")}>{t.msg}</div>)}</div>;
+}
 
 
 // A LinkedIn headline ("Project Manager | Marine Planning | Consents…") is
@@ -508,8 +557,21 @@ function TodayMeetings(){
   useEffect(()=>{if(st.connected)outlookCall({action:"today"}).then(r=>setEv(r.events||[])).catch(()=>setEv([]));},[st.connected]);
   if(!st.connected||!ev||!ev.length)return null;
   const t=x=>String(x||"").slice(11,16);
+  const mins=x=>{const m=String(x||"").match(/T(\d{2}):(\d{2})/);return m?parseInt(m[1],10)*60+parseInt(m[2],10):null;};
+  const spans=ev.map(e=>{const a=mins(e.start);let b=mins(e.end);if(a==null)return null;if(b==null||b<=a)b=a+30;return {e,a,b};}).filter(Boolean);
+  const startH=Math.min(8,...spans.map(x=>Math.floor(x.a/60)));
+  const endH=Math.max(18,...spans.map(x=>Math.ceil(x.b/60)));
+  const range=(endH-startH)*60;const pos=m=>`${Math.max(0,Math.min(100,(m-startH*60)/range*100))}%`;
+  const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
+  const hours=[];for(let h=startH;h<endH;h++)hours.push(h);
   return <div style={{marginTop:14}}>
     <div style={{fontSize:11,fontWeight:600,color:"var(--g-mute)",textTransform:"uppercase",letterSpacing:"0.8px",marginBottom:6}}>Today's meetings</div>
+    <div className="meet-line" aria-hidden="true">
+      {hours.map((h,i)=><div key={h} className={"meet-hour"+(i%2?" odd":"")} style={{left:pos(h*60)}}>{h}</div>)}
+      {spans.map(({e,a,b},i)=><a key={i} className={"meet-block"+(b<nowM?" past":"")} href={e.webLink} target="_blank" rel="noreferrer" title={`${t(e.start)} ${e.subject}`}
+        style={{left:pos(a),width:`calc(${Math.max(7,(b-a)/range*100)}% - 2px)`}}>{e.subject}</a>)}
+      {nowM>startH*60&&nowM<endH*60&&<div className="meet-now" style={{left:pos(nowM)}} title="Now"/>}
+    </div>
     {ev.map((e,i)=><div key={i} className="today-task" style={{alignItems:"baseline"}}>
       <span className="g-num" style={{fontSize:13,width:44,flexShrink:0,color:"var(--g-deep)"}}>{t(e.start)}</span>
       <a href={e.webLink} target="_blank" rel="noreferrer" style={{flex:1,minWidth:0,fontSize:13,color:"var(--g-ink)",fontWeight:500,textDecoration:"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.subject}</a>
@@ -915,6 +977,7 @@ function CoModal({co,onClose,onSaved}){
     }else UP3_COLS.forEach(k=>delete payload[k]);
     const{error}=co?await db.from("companies").update(payload).eq("id",co.id):await db.from("companies").insert(payload);
     setSaving(false);if(error){setErr(error.message);return;}
+    toast(co?"✓ Company saved":"✓ Company added");
     onSaved();onClose();
   };
   const termsPreview=React.useMemo(()=>{
@@ -1233,6 +1296,7 @@ function TodayAgenda({setPage,style={}}){
 function TodayStrip({setPage}){
   const [d,setD]=useState(null);
   const [showAll,setShowAll]=useState(false);
+  const [showOd,setShowOd]=useState(false);const [busyOd,setBusyOd]=useState(false);
   const today=new Date().toISOString().split("T")[0];
   const load=useCallback(()=>{
     Promise.all([
@@ -1258,6 +1322,22 @@ function TodayStrip({setPage}){
   const done=async t=>{
     setD(prev=>({...prev,tasks:prev.tasks.filter(x=>x.id!==t.id)}));
     await db.from("tasks").update({done:true}).eq("id",t.id);
+    toast("✓ Task done");
+  };
+  const moveAllToToday=async()=>{
+    setBusyOd(true);
+    const{error}=await db.from("tasks").update({due_date:today}).in("id",overdue.map(t=>t.id));
+    setBusyOd(false);
+    if(error)return toast("Couldn't move them: "+error.message,"err");
+    toast(`✓ ${overdue.length} task${overdue.length!==1?"s":""} moved to today`);load();
+  };
+  const doneAllOverdue=async()=>{
+    if(!confirm(`Mark all ${overdue.length} overdue task${overdue.length!==1?"s":""} as done?\n\nUse this for old tasks that no longer matter. You can still find them on the Tasks page.`))return;
+    setBusyOd(true);
+    const{error}=await db.from("tasks").update({done:true}).in("id",overdue.map(t=>t.id));
+    setBusyOd(false);
+    if(error)return toast("Couldn't update them: "+error.message,"err");
+    toast(`✓ ${overdue.length} old task${overdue.length!==1?"s":""} cleared`);load();
   };
   const tiles=[
     {n:overdue.length,l:`overdue task${overdue.length!==1?"s":""}`,tone:overdue.length?"bad":"ok",go:()=>setPage("tasks")},
@@ -1270,7 +1350,8 @@ function TodayStrip({setPage}){
         :{n:d.toInvoice.length,l:`to invoice`,tone:d.toInvoice.length?"warn":"ok",go:()=>setPage("placements")},
   ];
   const toneCol={bad:"#a32d2d",warn:"#ba7517",ok:"var(--g-ink)"};
-  const list=showAll?d.tasks:d.tasks.slice(0,4);
+  const visible=[...(showOd?overdue:[]),...dueToday];
+  const list=showAll?visible:visible.slice(0,6);
   const nothing=!d.tasks.length&&!d.interviews.length&&!d.overdueInv.length&&!d.dueInv.length;
   return <div className="g-canvas">
     <div className="today-tiles">
@@ -1281,7 +1362,14 @@ function TodayStrip({setPage}){
     </div>
     <TodayMeetings/>
     {nothing&&<div style={{fontSize:12,color:"var(--g-mute)",marginTop:12}}>Nothing due. A good moment to call a few candidates.</div>}
-    {d.tasks.length>0&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:2}}>
+    {overdue.length>0&&<div className="overdue-fold">
+      <span style={{fontSize:12,color:"#a32d2d",fontWeight:600}}>⚠ {overdue.length} overdue task{overdue.length!==1?"s":""}<span style={{fontWeight:400,color:"var(--g-mute)"}}> · oldest {niceDate(overdue[0].due_date)}</span></span>
+      <span style={{flex:1}}/>
+      <button className="auto-btn ghost" onClick={()=>setShowOd(v=>!v)}>{showOd?"Hide":"Review"}</button>
+      <button className="auto-btn" disabled={busyOd} onClick={moveAllToToday}>Move all to today</button>
+      <button className="auto-btn ghost" disabled={busyOd} onClick={doneAllOverdue}>Mark all done</button>
+    </div>}
+    {visible.length>0&&<div style={{marginTop:10,display:"flex",flexDirection:"column",gap:2}}>
       {list.map(t=>{
         const od=t.due_date<today;
         return <div key={t.id} className="today-task">
@@ -1292,8 +1380,8 @@ function TodayStrip({setPage}){
           </div>
         </div>;
       })}
-      {d.tasks.length>4&&<button onClick={()=>setShowAll(v=>!v)} style={{alignSelf:"flex-start",background:"none",border:"none",padding:"6px 0 0",cursor:"pointer",fontSize:11,fontWeight:600,color:"var(--g-deep)",fontFamily:"var(--g-face)"}}>
-        {showAll?"Show fewer":`Show all ${d.tasks.length} →`}
+      {visible.length>6&&<button onClick={()=>setShowAll(v=>!v)} style={{alignSelf:"flex-start",background:"none",border:"none",padding:"6px 0 0",cursor:"pointer",fontSize:11,fontWeight:600,color:"var(--g-deep)",fontFamily:"var(--g-face)"}}>
+        {showAll?"Show fewer":`Show all ${visible.length} →`}
       </button>}
     </div>}
   </div>;
@@ -1445,7 +1533,15 @@ function DashboardPage({setPage}){
       </span>
     </div>
 
+    <div className="dash-grid">
+    <div className="dash-col">
     <TodayStrip setPage={setPage}/>
+    {/* Invoices to chase and fees still in rebate */}
+    <MoneyToChase setPage={setPage}/>
+    {/* Possible fees owed and CVs sent without solid terms */}
+    <FeeProtection/>
+    </div>
+    <div className="dash-col">
 
     {/* ── Revenue seam: progress against the year's target ── */}
     <div className="g-canvas">
@@ -1457,9 +1553,9 @@ function DashboardPage({setPage}){
         </button>
       </div>
 
-      <div style={{display:"flex",gap:44,flexWrap:"wrap",alignItems:"flex-start",marginBottom:18}}>
+      <div style={{display:"flex",gap:24,flexWrap:"wrap",alignItems:"flex-start",marginBottom:18}}>
         <div>
-          <div className="g-num" style={{fontSize:38,color:"var(--g-ink)"}}>
+          <div className="g-num" style={{fontSize:29,color:"var(--g-ink)"}}>
             {loading?"—":`£${revenue.actual.toLocaleString()}`}
           </div>
           <div className="g-eyebrow" style={{marginTop:9,color:"var(--g-ink)"}}>Placed</div>
@@ -1476,7 +1572,7 @@ function DashboardPage({setPage}){
           </div>}
         </div>
         <div>
-          <div className="g-num" style={{fontSize:38,color:"var(--g-deep)"}}>
+          <div className="g-num" style={{fontSize:29,color:"var(--g-deep)"}}>
             {loading?"—":`£${revenue.potential.toLocaleString()}`}
           </div>
           <div className="g-eyebrow" style={{marginTop:9,color:"var(--g-deep)"}}>In play</div>
@@ -1485,7 +1581,7 @@ function DashboardPage({setPage}){
           </button>
         </div>
         <div>
-          <div className="g-num" style={{fontSize:38,color:"var(--g-mute)"}}>
+          <div className="g-num" style={{fontSize:29,color:"var(--g-mute)"}}>
             {loading?"—":`£${Math.max(0,target-revenue.actual-revenue.potential).toLocaleString()}`}
           </div>
           <div className="g-eyebrow" style={{marginTop:9}}>Still to find</div>
@@ -1540,12 +1636,8 @@ function DashboardPage({setPage}){
 
     {/* Weekly activity scorecard */}
     <WeeklyScorecard setPage={setPage}/>
-
-    {/* Invoices to chase and fees still in rebate */}
-    <MoneyToChase setPage={setPage}/>
-
-    {/* Possible fees owed and CVs sent without solid terms */}
-    <FeeProtection/>
+    </div>
+    </div>
 
   </div>;
 }
@@ -4321,17 +4413,34 @@ function CompaniesPage(){
   const [rows,setRows]=useState([]);const [loading,setLoading]=useState(true);
   const [modal,setModal]=useState(false);const [editRow,setEditRow]=useState(null);const [err,setErr]=useState("");
   const [detailCo,setDetailCo]=useState(null);
+  const [q,setQ]=useState("");const [fl,setFl]=useState("all");
   const load=useCallback(async()=>{setLoading(true);const{data,error}=await db.from("companies").select("*").order("created_at",{ascending:false});if(error)setErr(error.message);else setRows(data||[]);setLoading(false);},[]);
   const termsStr=c=>c.fee_type==="percentage"&&c.fee_percentage?`${c.fee_percentage}% of salary`:c.fee_type==="fixed"&&c.fee_fixed?`Fixed £${parseFloat(c.fee_fixed).toLocaleString()}`:"Not set";
   useEffect(()=>{load();},[load]);
-  const del=async id=>{if(!confirm("Delete this company?"))return;await db.from("companies").delete().eq("id",id);load();};
+  const del=async id=>{if(!confirm("Delete this company?"))return;await db.from("companies").delete().eq("id",id);toast("Company deleted");load();};
+  const ql=q.trim().toLowerCase();
+  const shown=rows.filter(c=>{
+    if(ql&&!`${c.name||""} ${c.industry||""} ${c.website||""}`.toLowerCase().includes(ql))return false;
+    if(fl==="clients")return c.terms_signed||(c.fee_type&&c.fee_type!=="none"&&(c.fee_percentage||c.fee_fixed));
+    if(fl==="signed")return !!c.terms_signed;
+    if(fl==="unsigned")return !c.terms_signed;
+    if(fl==="active")return (c.status||"Active")==="Active"||c.status==="Client";
+    if(fl==="cold")return c.status==="Cold";
+    return true;
+  }).sort((a,b)=>(b.terms_signed?1:0)-(a.terms_signed?1:0));
   return <div>
     {modal&&<CoModal onClose={()=>setModal(false)} onSaved={load}/>}
     {editRow&&<CoModal co={editRow} onClose={()=>setEditRow(null)} onSaved={load}/>}
     {detailCo&&<CompanyDetailPanel company={detailCo} onClose={()=>setDetailCo(null)} onEdit={c=>{setDetailCo(null);setEditRow(c);}} onRefresh={load}/>}
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-      <span style={{fontSize:14,fontWeight:500,color:"var(--t1)"}}>Companies ({rows.length})</span>
-      <button className="btn-a" onClick={()=>setModal(true)}>+ Add company</button>
+      <span style={{fontSize:14,fontWeight:600,color:"var(--t1)"}}>Companies ({shown.length}{shown.length!==rows.length?` of ${rows.length}`:""})</span>
+      <div className="list-tools">
+        <input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search companies…"/>
+        <select value={fl} onChange={e=>setFl(e.target.value)}>
+          <option value="all">All companies</option><option value="clients">Clients (terms agreed)</option><option value="signed">ToB signed</option><option value="unsigned">ToB not signed</option><option value="active">Active</option><option value="cold">Cold</option>
+        </select>
+        <button className="btn-a" onClick={()=>setModal(true)}>+ Add company</button>
+      </div>
     </div>
     <Err msg={err}/>
     <Panel title="All companies">
@@ -4341,17 +4450,17 @@ function CompaniesPage(){
           <col style={{width:"24%"}}/><col style={{width:"18%"}}/><col style={{width:"24%"}}/><col style={{width:"10%"}}/><col style={{width:"12%"}}/><col style={{width:"12%"}}/>
         </colgroup>
         <thead><tr><th className="th">Company</th><th className="th">Industry</th><th className="th">Agreed terms</th><th className="th">Status</th><th className="th">Contacts</th><th className="th"></th></tr></thead>
-        <tbody>{rows.map(c=><tr key={c.id} style={{cursor:"pointer"}} onClick={()=>setDetailCo(c)}>
+        <tbody>{shown.length===0&&<tr><td className="td" colSpan={6} style={{color:"var(--t3)",textAlign:"center",padding:24}}>No companies match.</td></tr>}{shown.map(c=><tr key={c.id} className="cand-row" style={{cursor:"pointer"}} onClick={()=>setDetailCo(c)}>
           <td className="td"><div style={{display:"flex",alignItems:"center",gap:8}}><CoLogo company={c}/><div style={{minWidth:0}}><div style={{fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:ACCENT}}>{c.name}</div>{c.website&&<div style={{fontSize:11,color:"var(--t3)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.website}</div>}</div></div></td>
           <td className="td" style={{color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.industry||"—"}</td>
           <td className="td"><div style={{fontSize:12,color:c.fee_type!=="none"&&(c.fee_percentage||c.fee_fixed)?"#3b6d11":"var(--t3)",fontWeight:c.fee_type!=="none"&&(c.fee_percentage||c.fee_fixed)?500:400}}>{termsStr(c)}</div>{c.terms_signed
-            ?<div style={{fontSize:11,color:"#3b6d11"}}>✓ ToB signed{c.terms_signed_date?` ${fmtDate(c.terms_signed_date)}`:""}</div>
-            :<div style={{fontSize:11,color:"#854f0b"}}>ToB not signed</div>}{c.terms_doc_path&&<div style={{fontSize:10,color:"var(--t3)"}}>📄 Document on file</div>}</td>
+            ?<span className="tob-chip" style={{background:"rgba(95,169,43,0.14)",color:"#3b6d11"}}>✓ ToB signed{c.terms_signed_date?` · ${fmtDate(c.terms_signed_date)}`:""}</span>
+            :<span className="tob-chip" style={{background:"rgba(186,117,23,0.12)",color:"#854f0b"}}>ToB not signed</span>}{c.terms_doc_path&&<div style={{fontSize:10,color:"var(--t3)"}}>📄 Document on file</div>}</td>
           <td className="td"><Pill label={c.status||"Active"}/></td>
           <td className="td"><ContactCount companyId={c.id}/></td>
-          <td className="td"><div style={{display:"flex",gap:5}} onClick={e=>e.stopPropagation()}>
-            <button className="btn-o" style={{padding:"4px 8px",fontSize:11}} onClick={()=>setEditRow(c)}>Edit</button>
-            <button className="btn-d" onClick={()=>del(c.id)}>Del</button>
+          <td className="td"><div className="acts" style={{justifyContent:"flex-end"}} onClick={e=>e.stopPropagation()}>
+            <button className="act" onClick={()=>setEditRow(c)} title="Edit company"><IconEdit/></button>
+            <button className="act danger" onClick={()=>del(c.id)} title="Delete company"><IconTrash/></button>
           </div></td>
         </tr>)}</tbody>
       </table></div>}
@@ -7145,7 +7254,7 @@ function PlacementsPage(){
       ?await db.from("placements").update(payload).eq("id",editId)
       :await db.from("placements").insert(payload);
     if(!error&&!editId&&payload.start_date){const r=await createCheckinTasks(payload,cos);if(r.made)setPlNote(`✓ ${r.msg}`);}
-    if(error)setErr(error.message);else{setModal(false);setF(blank);setEditId(null);load();}
+    if(error)setErr(error.message);else{toast(editId?"✓ Placement updated":"✓ Placement recorded");setModal(false);setF(blank);setEditId(null);load();}
     setSaving(false);
   };
   // Open the form pre-filled to change an existing placement
@@ -7564,12 +7673,16 @@ function WeeklyScorecard({setPage}){
         const expected=t!=null?t*pace:null;
         // On pace or better → green; a little behind → amber; well behind
         // (and far enough into the week for it to matter) → red; else neutral.
-        const col=t==null?"var(--g-ink)"
+        // Mon–Wed lunchtime: calm grey, never red. After that: amber if a bit
+        // behind, red only when well behind. Hitting target is always green.
+        const early=pace<0.45;
+        const col=t==null?(v?"var(--g-ink)":"var(--g-mute)")
           :v>=t?"var(--g-deep)"
-          :pace<0.2?"var(--g-ink)"
-          :v>=expected?"var(--g-deep)"
+          :v>=expected&&pace>=0.2?"var(--g-deep)"
+          :early?(v?"var(--g-ink)":"var(--g-mute)")
           :v>=expected*0.6?"#ba7517":"#a32d2d";
-        const paceText=t==null||pace<0.2?null:v>=expected?"on pace":`${Math.max(1,Math.ceil(expected-v))} behind pace`;
+        const gap=Math.max(1,Math.ceil((expected||0)-v));
+        const paceText=t==null||pace<0.2?null:v>=expected?"on pace":early?`${gap} to go to keep pace`:`${gap} behind pace`;
         return <div key={k} style={{border:"0.5px solid var(--br)",borderRadius:8,padding:"10px 12px"}}>
           <div style={{fontSize:11,color:"var(--g-mute)",marginBottom:4}}>{label}</div>
           <div style={{display:"flex",alignItems:"baseline",gap:5}}>
@@ -7581,7 +7694,7 @@ function WeeklyScorecard({setPage}){
             <div style={{height:"100%",width:`${pct}%`,background:col==="var(--g-ink)"?"var(--g-lime)":col}}/>
             {pace>0&&pace<1&&<div title="Where you should be by now" style={{position:"absolute",top:0,bottom:0,left:`${pace*100}%`,width:1.5,background:"var(--g-mute)",opacity:0.6}}/>}
           </div>}
-          {paceText&&<div style={{fontSize:10,color:col,marginTop:5,fontWeight:600}}>{paceText}</div>}
+          {paceText&&<div style={{fontSize:10,color:col==="var(--g-mute)"||col==="var(--g-ink)"?"var(--g-mute)":col,marginTop:5,fontWeight:600}}>{paceText}</div>}
           <div className="score-sub" style={{fontSize:10,color:"var(--g-mute)",marginTop:paceText?2:6}}>Last week {data[1][k]} · 4-wk avg {avg(k)}</div>
         </div>;
       })}
@@ -7853,17 +7966,18 @@ const NAV=[
   {k:"submittals",l:"Submittals",i:"send",s:"in"},
   {k:"pipeline",l:"BD pipeline",i:"trend",s:"in"},
   {k:"hotlists",l:"Hotlists",i:"star",s:"in"},
-  {k:"reporting",l:"Reporting",i:"chart",s:"more"},
-  {k:"activity",l:"Activity log",i:"list",s:"more"},
-  {k:"jds",l:"Job descriptions",i:"doc",s:"more"},
-  {k:"parse",l:"CV parser",i:"scan",s:"more"},
-  {k:"match",l:"Job matching",i:"target",s:"more"},
-  {k:"pitch",l:"Pitch writer",i:"pen",s:"more"},
-  {k:"sequences",l:"Email sequences",i:"mail",s:"more"},
-  {k:"import",l:"CSV import",i:"upload",s:"more"},
-  {k:"outlook",l:"Outlook connection",i:"mail",s:"more"},
+  {k:"reporting",l:"Reporting",i:"chart",s:"insight"},
+  {k:"activity",l:"Activity log",i:"list",s:"insight"},
+  {k:"sequences",l:"Email sequences",i:"mail",s:"insight"},
+  {k:"parse",l:"CV parser",i:"scan",s:"ai"},
+  {k:"match",l:"Job matching",i:"target",s:"ai"},
+  {k:"pitch",l:"Pitch writer",i:"pen",s:"ai"},
+  {k:"jds",l:"Job descriptions",i:"doc",s:"ai"},
+  {k:"outlook",l:"Outlook connection",i:"mail",s:"settings"},
+  {k:"import",l:"CSV import",i:"upload",s:"settings"},
 ];
-const SNAMES={work:"Daily work",in:"Inbound & BD",more:"More"};
+const SNAMES={work:"Daily work",in:"Inbound & BD",insight:"Insights",ai:"AI tools",settings:"Settings"};
+const NAV_FOLD=new Set(["ai","settings"]);
 
 function ReminderBell({tasks,onNavigate}){
   const today=todayStr();
@@ -7941,6 +8055,7 @@ function AuthedApp(){
   const [searchQ,setSearchQ]=useState({q:"",cv:false,n:0});
   const [navOpen,setNavOpen]=useState(false); // phone menu
   const [showMore,setShowMore]=useState(()=>{try{return localStorage.getItem("crm_nav_more")==="1";}catch(e){return false;}});
+  const [navSecs,setNavSecs]=useState(()=>{try{return JSON.parse(localStorage.getItem("crm_nav_secs")||"{}");}catch(e){return {};}});
   // Website applicants are created as candidates by the database; read their CVs here
   // (once, in the background) so they show up in "search inside CVs"
   useEffect(()=>{
@@ -8017,20 +8132,20 @@ function AuthedApp(){
           </div>
         </div>
         <div style={{flex:1,overflowY:"auto",padding:"8px 0"}}>
-          {NAV.map(n=>{
-            const showS=n.s!==lastS;lastS=n.s;
-            const moreOpen=showMore||NAV.some(x=>x.s==="more"&&x.k===page);
-            if(n.s==="more"&&!moreOpen&&!showS)return null;
-            const on=page===n.k;
-            return <Fragment key={n.k}>
-              {showS&&(n.s==="more"
-                ?<button onClick={()=>setShowMore(v=>{const nv=!v;try{localStorage.setItem("crm_nav_more",nv?"1":"0");}catch(e){}return nv;})} className="nav-head" style={{display:"flex",alignItems:"center",gap:6,width:"100%",background:"none",border:"none",cursor:"pointer",textAlign:"left"}}>
-                    <Icon n="chevron" size={11} stroke={2} style={{transform:moreOpen?"rotate(90deg)":"none",transition:"transform 0.15s"}}/>{SNAMES[n.s]}
+          {Object.keys(SNAMES).map(sec=>{
+            const items=NAV.filter(n=>n.s===sec);if(!items.length)return null;
+            const fold=NAV_FOLD.has(sec);
+            const open=!fold||!!navSecs[sec]||items.some(x=>x.k===page);
+            return <Fragment key={sec}>
+              {fold
+                ?<button onClick={()=>setNavSecs(p=>{const n={...p,[sec]:!open};try{localStorage.setItem("crm_nav_secs",JSON.stringify(n));}catch(e){}return n;})} className="nav-head" style={{display:"flex",alignItems:"center",gap:6,width:"100%",background:"none",border:"none",cursor:"pointer",textAlign:"left"}}>
+                    <Icon n="chevron" size={11} stroke={2} style={{transform:open?"rotate(90deg)":"none",transition:"transform 0.15s"}}/>{SNAMES[sec]}
+                    {!open&&<span style={{marginLeft:"auto",paddingRight:6,fontWeight:600,opacity:0.8}}>{items.length}</span>}
                   </button>
-                :<div className="nav-head">{SNAMES[n.s]}</div>)}
-              {(n.s!=="more"||moreOpen)&&<div onClick={()=>{setPage(n.k);if(n.k!=="jobs")setActiveJob(null);setNavOpen(false);}} className={"nav-item"+(on?" on":"")}>
+                :<div className="nav-head">{SNAMES[sec]}</div>}
+              {open&&items.map(n=><div key={n.k} onClick={()=>{setPage(n.k);if(n.k!=="jobs")setActiveJob(null);setNavOpen(false);}} className={"nav-item"+(page===n.k?" on":"")}>
                 <Icon n={n.i} size={16}/>{n.l}
-              </div>}
+              </div>)}
             </Fragment>;
           })}
         </div>
@@ -8051,6 +8166,11 @@ function AuthedApp(){
         <div className="app-content" style={{flex:1,overflowY:"auto",padding:18}}>{pages[page]}</div>
       </div>
     </div>
+    <nav className="mob-tabs" aria-label="Main">
+      {[["dashboard","home","Home"],["tasks","check","Tasks"],["candidates","users","Candidates"],["jobs","briefcase","Jobs"],["placements","award","Money"]].map(([k,i,l])=>
+        <button key={k} className={page===k?"on":""} onClick={()=>{setPage(k);if(k!=="jobs")setActiveJob(null);setNavOpen(false);}}><Icon n={i} size={19}/>{l}</button>)}
+    </nav>
+    <ToastHost/>
   </>;
 }
 
