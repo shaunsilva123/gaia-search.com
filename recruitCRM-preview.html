@@ -166,7 +166,10 @@ body.dark .dark-sidebar{background:linear-gradient(180deg,#0f2211 0%,#0a170c 100
 .app-title{font-family:var(--g-face);font-weight:700!important;letter-spacing:-0.2px}
 .dash-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
 .dash-col{min-width:0}
-@media (max-width:1180px){.dash-grid{grid-template-columns:1fr}}
+.dash-grid .today-tiles{grid-template-columns:1fr 1fr}
+.dash-grid .today-tile{align-items:center}
+.dash-grid .score-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1180px){.dash-grid{grid-template-columns:1fr}.dash-grid .today-tiles{grid-template-columns:repeat(4,1fr)}}
 .meet-line{position:relative;height:40px;margin:6px 0 8px;border-radius:9px;background:var(--bg2);overflow:hidden}
 .meet-hour{position:absolute;top:0;bottom:0;border-left:0.5px solid var(--br);font-size:9px;color:var(--t3);padding:2px 0 0 3px;font-variant-numeric:tabular-nums}
 .meet-block{position:absolute;top:14px;bottom:5px;border-radius:5px;background:var(--g-green);color:#fff;font-size:10px;font-weight:600;padding:3px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,0.12)}
@@ -566,7 +569,7 @@ function TodayMeetings(){
     <div className="meet-line" aria-hidden="true">
       {hours.map((h,i)=><div key={h} className={"meet-hour"+(i%2?" odd":"")} style={{left:pos(h*60)}}>{h}</div>)}
       {spans.map(({e,a,b},i)=><a key={i} className={"meet-block"+(b<nowM?" past":"")} href={e.webLink} target="_blank" rel="noreferrer" title={`${t(e.start)} ${e.subject}`}
-        style={{left:pos(a),width:`calc(${Math.max(2.5,(b-a)/range*100)}% - 2px)`}}>{e.subject}</a>)}
+        style={{left:pos(a),width:`calc(${Math.max(7,(b-a)/range*100)}% - 2px)`}}>{e.subject}</a>)}
       {nowM>startH*60&&nowM<endH*60&&<div className="meet-now" style={{left:pos(nowM)}} title="Now"/>}
     </div>
     {ev.map((e,i)=><div key={i} className="today-task" style={{alignItems:"baseline"}}>
@@ -1550,9 +1553,9 @@ function DashboardPage({setPage}){
         </button>
       </div>
 
-      <div style={{display:"flex",gap:30,flexWrap:"wrap",alignItems:"flex-start",marginBottom:18}}>
+      <div style={{display:"flex",gap:24,flexWrap:"wrap",alignItems:"flex-start",marginBottom:18}}>
         <div>
-          <div className="g-num" style={{fontSize:32,color:"var(--g-ink)"}}>
+          <div className="g-num" style={{fontSize:29,color:"var(--g-ink)"}}>
             {loading?"—":`£${revenue.actual.toLocaleString()}`}
           </div>
           <div className="g-eyebrow" style={{marginTop:9,color:"var(--g-ink)"}}>Placed</div>
@@ -1569,7 +1572,7 @@ function DashboardPage({setPage}){
           </div>}
         </div>
         <div>
-          <div className="g-num" style={{fontSize:32,color:"var(--g-deep)"}}>
+          <div className="g-num" style={{fontSize:29,color:"var(--g-deep)"}}>
             {loading?"—":`£${revenue.potential.toLocaleString()}`}
           </div>
           <div className="g-eyebrow" style={{marginTop:9,color:"var(--g-deep)"}}>In play</div>
@@ -1578,7 +1581,7 @@ function DashboardPage({setPage}){
           </button>
         </div>
         <div>
-          <div className="g-num" style={{fontSize:32,color:"var(--g-mute)"}}>
+          <div className="g-num" style={{fontSize:29,color:"var(--g-mute)"}}>
             {loading?"—":`£${Math.max(0,target-revenue.actual-revenue.potential).toLocaleString()}`}
           </div>
           <div className="g-eyebrow" style={{marginTop:9}}>Still to find</div>
