@@ -443,8 +443,8 @@ function EmailHistory({candidateId,companyId}){
   </div>;
 }
 
-function ComposeEmailModal({to,name,onClose,onSent}){
-  const [f,setF]=useState({to:to||"",subject:"",body:`Hi ${String(name||"").split(" ")[0]},\n\n\n\nKind regards,\nShaun`});
+function ComposeEmailModal({to,name,onClose,onSent,subject,body}){
+  const [f,setF]=useState({to:to||"",subject:subject||"",body:body||`Hi ${String(name||"").split(" ")[0]},\n\n\n\nKind regards,\nShaun`});
   const [sending,setSending]=useState(false);const [err,setErr]=useState("");
   const send=async()=>{if(!f.to.trim()||!f.subject.trim())return setErr("Add a recipient and a subject");setSending(true);setErr("");
     try{await outlookCall({action:"send",to:f.to.split(/[,;]\s*/).filter(Boolean),subject:f.subject,body:f.body});onSent&&onSent();onClose();}
@@ -572,13 +572,13 @@ function StreamText({text,loading}){
   </div>;
 }
 
-async function claude(system,user,onChunk){
+async function claude(system,user,onChunk,opts){
   const key=getKey();
   if(!key)throw new Error("No Anthropic API key — enter it in the yellow banner above.");
   const res=await fetch("https://api.anthropic.com/v1/messages",{
     method:"POST",
     headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:2000,stream:true,system,messages:[{role:"user",content:user}]})
+    body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:(opts&&opts.maxTokens)||2000,stream:true,system,messages:[{role:"user",content:user}]})
   });
   if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||"API error");}
   const reader=res.body.getReader(),dec=new TextDecoder();let buf="";
@@ -889,6 +889,7 @@ function CandModal({cand,onClose,onSaved,initial}){
 function CoModal({co,onClose,onSaved}){
   const blank={name:"",industry:"",website:"",logo_url:"",notes:"",status:"Active",fee_type:"percentage",fee_percentage:"",fee_fixed:"",terms_notes:"",terms_signed:false,terms_signed_date:"",terms_rebate:"",terms_payment_days:"",terms_invoice_trigger:"On start date",terms_doc_url:""};
   const [f,setF]=useState(co||blank);const [saving,setSaving]=useState(false);const [err,setErr]=useState("");
+  const up3=useUpgrade3();
   const s=k=>e=>setF(p=>({...p,[k]:e.target.value}));
   const save=async()=>{
     if(!f.name.trim()){setErr("Company name is required");return;}
@@ -904,6 +905,14 @@ function CoModal({co,onClose,onSaved}){
       terms_doc_url:(f.terms_doc_url||"").trim()||null,
       logo_url:(f.logo_url||"").trim()||null,
     };
+    const UP3_COLS=["terms_fee_window_months","terms_needs_instruction","terms_countersigned","billing_address","accounts_email"];
+    if(up3?.companies){
+      payload.terms_fee_window_months=parseInt(f.terms_fee_window_months,10)||null;
+      payload.terms_needs_instruction=f.terms_needs_instruction===true||f.terms_needs_instruction==="true";
+      payload.terms_countersigned=f.terms_countersigned===true||f.terms_countersigned==="true";
+      payload.billing_address=(f.billing_address||"").trim()||null;
+      payload.accounts_email=(f.accounts_email||"").trim()||null;
+    }else UP3_COLS.forEach(k=>delete payload[k]);
     const{error}=co?await db.from("companies").update(payload).eq("id",co.id):await db.from("companies").insert(payload);
     setSaving(false);if(error){setErr(error.message);return;}
     onSaved();onClose();
@@ -980,6 +989,21 @@ function CoModal({co,onClose,onSaved}){
         <div className="fr"><label>Other terms / notes</label>
           <textarea value={f.terms_notes||""} onChange={s("terms_notes")} placeholder="e.g. Fee based on basic salary excluding car allowance. Introductions valid 12 months." style={{minHeight:70}}/>
         </div>
+        {up3?.companies?<>
+          <div className="fr2">
+            <div className="fr" style={{margin:0}}><label title="If they hire someone you sent within this many months, a fee is due">Fee protection (months after CV)</label>
+              <input type="text" value={f.terms_fee_window_months||""} onChange={s("terms_fee_window_months")} placeholder={`e.g. 6 (now: ${feeWindow(f).months})`}/></div>
+            <div className="fr" style={{margin:0}}><label>Countersigned by client?</label>
+              <select value={f.terms_countersigned===true||f.terms_countersigned==="true"?"true":"false"} onChange={s("terms_countersigned")}><option value="false">No / not on file</option><option value="true">Yes</option></select></div>
+          </div>
+          <div className="fr"><label style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer"}}>
+            <input type="checkbox" checked={f.terms_needs_instruction===true||f.terms_needs_instruction==="true"} onChange={e=>setF(p=>({...p,terms_needs_instruction:e.target.checked}))} style={{width:"auto"}}/>
+            Their terms only cover candidates they asked me to find (warn me before spec CVs)</label></div>
+          <div className="fr2">
+            <div className="fr" style={{margin:0}}><label>Accounts email (for chasers & statements)</label><input type="email" value={f.accounts_email||""} onChange={s("accounts_email")} placeholder="accounts@client.co.uk"/></div>
+            <div className="fr" style={{margin:0}}><label>Billing address</label><textarea value={f.billing_address||""} onChange={s("billing_address")} rows={3} style={{minHeight:54}}/></div>
+          </div>
+        </>:up3&&<div style={{fontSize:11,color:"var(--t3)",marginBottom:8}}>Fee-protection, countersignature and billing fields: {UP3_HINT}</div>}
       </div>
       <div className="fr"><label>Notes</label><textarea value={f.notes||""} onChange={s("notes")}/></div>
       <Err msg={err}/>
@@ -1520,6 +1544,9 @@ function DashboardPage({setPage}){
     {/* Invoices to chase and fees still in rebate */}
     <MoneyToChase setPage={setPage}/>
 
+    {/* Possible fees owed and CVs sent without solid terms */}
+    <FeeProtection/>
+
   </div>;
 }
 
@@ -1717,11 +1744,12 @@ function MoneyToChase({setPage}){
   useEffect(()=>{
     Promise.all([
       db.from("placements").select("*"),
-      db.from("companies").select("name,terms_payment_days,terms_rebate"),
+      db.from("companies").select("*"),
     ]).then(([{data:pl},{data:cos}])=>{
       setItems((pl||[]).map(p=>({p,m:placementMoney(p,cos||[])})));
     });
   },[]);
+  const [chase,setChase]=useState(null);
   if(!items)return null;
   const fee=p=>`£${(parseFloat(p.fee_amount)||0).toLocaleString()}`;
   const overdue=items.filter(x=>x.m.invoice==="overdue").sort((a,b)=>b.m.daysLate-a.m.daysLate);
@@ -1735,6 +1763,7 @@ function MoneyToChase({setPage}){
       <div style={{fontWeight:600,fontSize:13,color:"var(--g-ink)"}}>{x.p.company_name||"—"} <span style={{fontWeight:400,color:"var(--g-mute)"}}>· {x.p.candidate_name}</span></div>
       <div style={{fontSize:11,color:colour,marginTop:1}}>{right}</div>
     </div>
+    {x.m.invoice==="overdue"&&<button className="btn-o" style={{fontSize:11,padding:"3px 9px",flexShrink:0}} onClick={e=>{e.stopPropagation();setChase(x);}} title="Draft a polite payment chaser">✉ Chase</button>}
     <span className="g-num" style={{fontSize:16,color:"var(--g-ink)",letterSpacing:"-0.5px",flexShrink:0}}>{fee(x.p)}</span>
   </div>;
   const Group=({title,list,children})=>list.length?<div style={{marginBottom:12}}>
@@ -1749,9 +1778,677 @@ function MoneyToChase({setPage}){
     <Group title="Overdue invoices" list={overdue}>{overdue.map(x=><Row key={x.p.id} x={x} colour="#c0392b" right={`⚠️ ${x.m.daysLate} day${x.m.daysLate!==1?"s":""} overdue · was due ${niceDate(x.m.dueDate)}`}/>)}</Group>
     <Group title="Due in the next 7 days" list={dueSoon}>{dueSoon.map(x=><Row key={x.p.id} x={x} colour="#ba7517" right={`Due ${niceDate(x.m.dueDate)}`}/>)}</Group>
     <Group title="Ready to invoice" list={toInvoice}>{toInvoice.map(x=><Row key={x.p.id} x={x} colour="#185fa5" right={x.p.start_date?`Started ${niceDate(x.p.start_date)} — no invoice recorded yet`:"No invoice recorded yet"}/>)}</Group>
+    {chase&&<ChaserModal p={chase.p} m={chase.m} onClose={()=>setChase(null)}/>}
     <Group title="Inside rebate period" list={rebate}>{rebate.map(x=><Row key={x.p.id} x={x} colour="#7f77dd" right={`🛡 Fee at risk until ${niceDate(x.m.rebateEnd)} · ${x.m.rebateLeft} day${x.m.rebateLeft!==1?"s":""} to go`}/>)}</Group>
   </div>;
 }
+
+// ════════════════════════════════════════════════════════════════════════
+// Fee protection · terms checks · guarantee check-ins · statements · chasers
+// client shortlists · branded CVs · AI call notes            (Nov 2026)
+// ════════════════════════════════════════════════════════════════════════
+const GS={name:"Gaia Search Ltd",addr:["71-75 Shelton Street","London, WC2H 9JQ","United Kingdom"],email:"shaun.silva@gaia-search.com",phone:"+44 7484 855801",web:"gaia-search.com",reg:"15162203",vat:"509521401",
+  bank:{name:"Tide Bank",addr:"4th Floor, The Featherstone Building, 66 City Road, London, EC1Y 2AL, United Kingdom",acct:"22212125",sort:"04-06-05"}};
+const escHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gbp=n=>"£"+(Number(n)||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const ukDate=iso=>{if(!iso)return "";const p=String(iso).slice(0,10).split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:"";};
+const addMonths=(iso,n)=>{const d=new Date(String(iso).slice(0,10)+"T12:00:00");d.setMonth(d.getMonth()+n);const z=x=>String(x).padStart(2,"0");return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;};
+const sectionHead={fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px"};
+
+// Has crm-upgrade-3.sql been run? (extra company columns + shortlists table)
+let _up3=null;
+function upgrade3Ready(force){
+  if(!_up3||force)_up3=Promise.all([
+    db.from("companies").select("terms_countersigned").limit(1),
+    db.from("shortlists").select("id").limit(1),
+  ]).then(([a,b])=>({companies:!a.error,shortlists:!b.error})).catch(()=>({companies:false,shortlists:false}));
+  return _up3;
+}
+function useUpgrade3(){const [r,setR]=useState(null);useEffect(()=>{let on=true;upgrade3Ready().then(x=>{if(on)setR(x);});return()=>{on=false;};},[]);return r;}
+const UP3_HINT="This needs a one-off database update: run crm-upgrade-3.sql in Supabase → SQL Editor.";
+
+// AI helper that returns parsed JSON (uses the streaming claude() call)
+async function claudeJSON(system,user,maxTokens){
+  let out="";
+  await claude(system+"\n\nReply with ONE valid JSON object only. No markdown, no code fences, no commentary.",user,ch=>{out+=ch;},{maxTokens:maxTokens||3000});
+  const a=out.indexOf("{"),b=out.lastIndexOf("}");
+  if(a<0||b<a)throw new Error("The AI reply wasn't in the expected format — try again.");
+  return JSON.parse(out.slice(a,b+1));
+}
+
+// ── Company name matching ("Gavia" ≈ "Gavia Environmental Ltd") ──────────
+const CO_STOP=new Set(["ltd","limited","plc","llp","llc","inc","uk","group","the","co","company","and","of"]);
+const CO_GENERIC=new Set(["natural","green","ecology","ecological","environmental","environment","energy","wind","solar","marine","blue","red","city","national","london","british","north","south","east","west","urban","land","water","power","renewable","renewables","global","international","consulting","consultants","consultancy","associates","partners","planning","engineering","new","first","clean","bio","eco","nature","river","sea","ocean","earth","tree","trees","royal","united","community","land"]);
+const coTokens=s=>String(s||"").toLowerCase().replace(/&/g," ").replace(/\(.*?\)/g," ").replace(/[^a-z0-9]+/g," ").split(" ").filter(w=>w&&!CO_STOP.has(w));
+function sameCompany(a,b){
+  const x=coTokens(a),y=coTokens(b);if(!x.length||!y.length)return false;
+  if(x.join(" ")===y.join(" "))return true;
+  const short=x.length<=y.length?x:y,long=x.length<=y.length?y:x;
+  if(short.length===1&&(CO_GENERIC.has(short[0])||short[0].length<3))return false;
+  return short.every((w,i)=>long[i]===w);
+}
+
+// ── Fee window: how long after a CV the client owes a fee if they hire ───
+function feeWindow(co){
+  const n=parseInt(co?.terms_fee_window_months,10);
+  if(n>0)return {months:n,source:"set"};
+  const txt=[co?.terms_notes,co?.terms_rebate].filter(Boolean).join(" ");
+  const m=txt.match(/(?:within|valid(?:\s+for)?|for(?:\s+a\s+period\s+of)?)\s+(\d{1,2})\s*(?:calendar\s+)?months?/i)
+        ||txt.match(/(\d{1,2})[\s-]*months?\s+(?:of|from|after|following)\s+(?:the\s+|an?\s+)?(?:introduction|intro|cv|submission)/i);
+  if(m)return {months:parseInt(m[1],10),source:"notes"};
+  return {months:12,source:"default"};
+}
+const feeWindowText=w=>`${w.months} months${w.source==="default"?" (default – set it on the company)":w.source==="notes"?" (from your terms notes)":""}`;
+
+// Every CV you've sent, matched to a company and its fee window
+async function loadIntroductions(){
+  const[{data:subs},{data:cos},{data:pls}]=await Promise.all([
+    db.from("submittals").select("id,candidate_id,job_id,status,submitted_date,created_at,notes,candidates(id,name,current_employer,status),jobs(title,companies(name))").order("submitted_date",{ascending:false}).limit(5000),
+    db.from("companies").select("*"),
+    db.from("placements").select("candidate_id,candidate_name,company_name"),
+  ]);
+  const today=todayStr();
+  const findCo=name=>(cos||[]).find(c=>sameCompany(c.name,name))||null;
+  const intros=(subs||[]).map(s=>{
+    const coName=s.jobs?.companies?.name||noteField(s.notes,"Company")||"";
+    if(!coName||!s.candidate_id)return null;
+    const co=findCo(coName);
+    const date=String(s.submitted_date||s.created_at||"").slice(0,10);
+    const w=feeWindow(co);
+    const until=date?addMonths(date,w.months):null;
+    return {id:s.id,candId:s.candidate_id,cand:s.candidates||{},coName:co?.name||coName,co,date,
+      role:s.jobs?.title||noteField(s.notes,"Role")||"",status:s.status,spec:!s.job_id,window:w,until,live:!!until&&until>=today};
+  }).filter(Boolean);
+  return {intros,cos:cos||[],placements:pls||[]};
+}
+// One row per candidate + company (the latest CV restarts the clock)
+function latestPerPair(intros){
+  const m=new Map();
+  intros.forEach(i=>{const k=i.candId+"|"+coTokens(i.coName).join(" ");const p=m.get(k);if(!p||i.date>p.date)m.set(k,i);});
+  return [...m.values()];
+}
+// Someone you introduced now lists that company as their employer, and no placement is recorded
+function possibleFees({intros,placements}){
+  return latestPerPair(intros).filter(i=>i.live&&i.cand?.current_employer&&sameCompany(i.cand.current_employer,i.coName)
+    &&!placements.some(p=>(p.candidate_id===i.candId||String(p.candidate_name||"").toLowerCase()===String(i.cand.name||"").toLowerCase())&&sameCompany(p.company_name,i.coName)));
+}
+
+// ── Terms-of-business checks before a CV goes out ────────────────────────
+const needsInstruction=co=>!!co&&(co.terms_needs_instruction===true||/instruct/i.test(co.terms_notes||""));
+function termsIssues(co,{spec=false,name=""}={}){
+  const who=co?.name||name||"This company";const out=[];
+  if(!co){out.push({level:"warn",text:`${who} isn't in your Companies list, so there are no terms on record. Add them and get your terms signed before sending CVs.`});return out;}
+  if(!co.terms_signed)out.push({level:"warn",text:`No signed terms of business with ${co.name}. Get your terms signed before sending the CV, or the fee may not be enforceable.`});
+  if(spec&&needsInstruction(co))out.push({level:"warn",text:`${co.name}'s terms only cover candidates they asked you to find. Get written confirmation that this CV is covered before you send it.`});
+  if(co.terms_signed&&("terms_countersigned" in co)&&!co.terms_countersigned)out.push({level:"info",text:`No countersigned copy of the terms from ${co.name} on file.`});
+  if(co.terms_signed)out.push({level:"info",text:`Fee protected for ${feeWindowText(feeWindow(co))} after the CV is sent.`});
+  return out;
+}
+function TermsWarning({co,name,spec}){
+  const issues=termsIssues(co,{spec,name});
+  if(!issues.length)return null;
+  return <div style={{display:"flex",flexDirection:"column",gap:4}}>
+    {issues.map((x,i)=><div key={i} style={{fontSize:11,lineHeight:1.45,borderRadius:7,padding:"6px 9px",
+      background:x.level==="warn"?"rgba(186,117,23,0.13)":"var(--bg2)",color:x.level==="warn"?"#854f0b":"var(--t2)"}}>
+      {x.level==="warn"?"⚠️ ":"ℹ️ "}{x.text}</div>)}
+  </div>;
+}
+
+// ── Introductions lists (company + candidate records) ────────────────────
+function IntroRow({i,showCompany,highlight}){
+  return <div onClick={()=>showCompany?null:openCandidateById(i.candId)} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 10px",borderRadius:8,background:highlight?"rgba(192,57,43,0.08)":"var(--bg2)",cursor:showCompany?"default":"pointer"}}>
+    <div style={{flex:1,minWidth:0}}>
+      <div style={{fontSize:12,fontWeight:600,color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+        {showCompany?i.coName:(i.cand?.name||"Candidate")}
+        <span style={{fontWeight:400,color:"var(--t3)"}}> · {i.role||"CV"}{i.spec?" (spec)":""}</span>
+      </div>
+      <div style={{fontSize:11,color:"var(--t3)",marginTop:1}}>CV sent {niceDate(i.date)} · {i.status||"Submitted"}</div>
+      {highlight&&<div style={{fontSize:11,color:"#c0392b",fontWeight:600,marginTop:2}}>Now lists {i.cand.current_employer} as their employer – check whether a fee is due</div>}
+    </div>
+    {(()=>{const signed=!!i.co?.terms_signed;
+      const [bg,col,txt]=!i.live?["rgba(17,17,17,0.06)","var(--t3)",`Ended ${niceDate(i.until)}`]
+        :signed?["rgba(95,169,43,0.16)","#3b6d11",`🛡 Until ${niceDate(i.until)}`]
+        :["rgba(186,117,23,0.14)","#854f0b","No terms – not protected"];
+      return <span title={signed?"Fee protected under your signed terms":"No signed terms of business – get terms signed before any interview"} style={{fontSize:10,fontWeight:600,borderRadius:10,padding:"2px 8px",whiteSpace:"nowrap",background:bg,color:col}}>{txt}</span>;})()}
+  </div>;
+}
+function CompanyIntroductions({company}){
+  const [rows,setRows]=useState(null);const [all,setAll]=useState(false);
+  useEffect(()=>{let on=true;loadIntroductions().then(({intros})=>{if(on)setRows(latestPerPair(intros.filter(i=>sameCompany(i.coName,company.name))).sort((a,b)=>b.date.localeCompare(a.date)));});return()=>{on=false;};},[company.id]);
+  if(!rows)return null;
+  const w=feeWindow(company);const live=company.terms_signed?rows.filter(r=>r.live).length:0;
+  const shown=all?rows:rows.slice(0,6);
+  return <div>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:6}}>
+      <div style={sectionHead}>Introductions & fee protection</div>
+      <span style={{fontSize:11,color:"var(--t3)"}}>{company.terms_signed?`${live} protected · `:"no signed terms · "}{rows.length} total</span>
+    </div>
+    <div style={{fontSize:11,color:"var(--t2)",marginBottom:8}}>A fee is due if they hire someone you sent within {feeWindowText(w)}.</div>
+    {rows.length===0?<div style={{fontSize:12,color:"var(--t3)"}}>No CVs recorded to this company yet.</div>
+      :<div style={{display:"flex",flexDirection:"column",gap:4}}>
+        {shown.map(i=><IntroRow key={i.id} i={i} highlight={i.live&&i.cand?.current_employer&&sameCompany(i.cand.current_employer,company.name)}/>)}
+        {rows.length>6&&<button onClick={()=>setAll(a=>!a)} style={{alignSelf:"flex-start",background:"none",border:"none",color:"var(--g-deep)",fontSize:11,fontWeight:600,cursor:"pointer",padding:0}}>{all?"Show fewer":`Show all ${rows.length}`}</button>}
+      </div>}
+  </div>;
+}
+function CandidateIntroductions({cand}){
+  const [rows,setRows]=useState(null);
+  useEffect(()=>{let on=true;loadIntroductions().then(({intros})=>{if(on)setRows(latestPerPair(intros.filter(i=>i.candId===cand.id)).sort((a,b)=>b.date.localeCompare(a.date)));});return()=>{on=false;};},[cand.id]);
+  if(!rows||!rows.length)return null;
+  return <div>
+    <div style={{...sectionHead,marginBottom:8}}>Introduced to · fee protection</div>
+    <div style={{display:"flex",flexDirection:"column",gap:4}}>
+      {rows.map(i=><IntroRow key={i.id} i={i} showCompany highlight={i.live&&cand.current_employer&&sameCompany(cand.current_employer,i.coName)}/>)}
+    </div>
+  </div>;
+}
+
+// ── Dashboard: possible fees owed + CVs sent without signed terms ────────
+function FeeProtection(){
+  const [d,setD]=useState(null);const [showAll,setShowAll]=useState(false);
+  useEffect(()=>{loadIntroductions().then(x=>{
+    const since=addDays(todayStr(),-30);
+    const noTerms=latestPerPair(x.intros).filter(i=>i.date>=since&&(!i.co||!i.co.terms_signed||(i.spec&&needsInstruction(i.co))));
+    setD({owed:possibleFees(x),noTerms});
+  }).catch(()=>setD({owed:[],noTerms:[]}));},[]);
+  if(!d||(!d.owed.length&&!d.noTerms.length))return null;
+  return <div className="g-canvas">
+    <div className="g-eyebrow" style={{marginBottom:12}}>Fee protection</div>
+    {d.owed.length>0&&<div style={{marginBottom:12}}>
+      <div className="g-eyebrow" style={{marginBottom:6,color:"#c0392b"}}>Possible fee owed · {d.owed.length}</div>
+      <div style={{display:"flex",flexDirection:"column",gap:3}}>
+        {d.owed.map(i=><div key={i.id} className="g-row" onClick={()=>openCandidateById(i.candId)} style={{borderLeftColor:"#c0392b",cursor:"pointer"}}>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontWeight:600,fontSize:13,color:"var(--g-ink)"}}>{i.cand.name} <span style={{fontWeight:400,color:"var(--g-mute)"}}>· now at {i.cand.current_employer}</span></div>
+            <div style={{fontSize:11,color:"#c0392b",marginTop:1}}>You sent their CV to {i.coName} on {niceDate(i.date)} – fee protected until {niceDate(i.until)}. No placement recorded.</div>
+          </div>
+        </div>)}
+      </div>
+    </div>}
+    {d.noTerms.length>0&&(()=>{
+      // Flag the spec CVs whose terms need an instruction first – those are the real risk
+      const risky=d.noTerms.filter(i=>i.co&&i.co.terms_signed);
+      const rest=d.noTerms.filter(i=>!(i.co&&i.co.terms_signed));
+      const firms=new Set(rest.map(i=>coTokens(i.coName).join(" "))).size;
+      const list=[...risky,...rest].slice(0,showAll?999:4);
+      return <div>
+        <div className="g-eyebrow" style={{marginBottom:6,color:"#ba7517"}}>CVs sent without solid terms · last 30 days</div>
+        <div style={{fontSize:12,color:"var(--g-mute)",marginBottom:6}}>{rest.length} CV{rest.length!==1?"s":""} to {firms} compan{firms!==1?"ies":"y"} with no signed terms{risky.length?` · ${risky.length} spec CV${risky.length!==1?"s":""} that need${risky.length===1?"s":""} written confirmation`:""}. If one of these firms replies with interest, get your terms signed before arranging an interview.</div>
+        <div style={{display:"flex",flexDirection:"column",gap:3}}>
+          {list.map(i=><div key={i.id} className="g-row" onClick={()=>openCandidateById(i.candId)} style={{borderLeftColor:"#ba7517",cursor:"pointer"}}>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontWeight:600,fontSize:13,color:"var(--g-ink)"}}>{i.coName} <span style={{fontWeight:400,color:"var(--g-mute)"}}>· {i.cand.name}</span></div>
+              <div style={{fontSize:11,color:"#ba7517",marginTop:1}}>{!i.co?"Company not in your CRM – no terms on record":!i.co.terms_signed?"No signed terms of business":"Spec CV – their terms need them to have instructed you. Get written confirmation."} · sent {niceDate(i.date)}</div>
+            </div>
+          </div>)}
+        </div>
+        {d.noTerms.length>4&&<button onClick={()=>setShowAll(v=>!v)} style={{marginTop:6,background:"none",border:"none",color:"var(--g-deep)",cursor:"pointer",fontSize:11,fontWeight:600,padding:0}}>{showAll?"Show fewer":`Show all ${d.noTerms.length}`}</button>}
+      </div>;})()}
+  </div>;
+}
+
+// ── Guarantee check-in tasks for a placement ─────────────────────────────
+async function createCheckinTasks(p,cos){
+  if(!p.start_date)return {made:0,msg:"Add a start date first."};
+  const co=(cos||[]).find(c=>sameCompany(c.name,p.company_name))||{};
+  const rd=rebateDays(co.terms_rebate);
+  const who=`${p.candidate_name}${p.company_name?` at ${p.company_name}`:""}`;
+  const plan=[
+    {d:addDays(p.start_date,-1),t:`Good-luck message: ${who} starts tomorrow`},
+    {d:addDays(p.start_date,7),t:`Week-1 check-in: ${who}`},
+    {d:addDays(p.start_date,28),t:`Month-1 check-in: ${who}`},
+  ];
+  if(rd&&rd>35)plan.push({d:addDays(p.start_date,rd-7),t:`Guarantee ends ${niceDate(addDays(p.start_date,rd))} – final check-in: ${who}`});
+  const today=todayStr();
+  const{data:existing}=await db.from("tasks").select("title").ilike("title",`%${String(p.candidate_name||"").replace(/[%_]/g,"")}%`);
+  const have=new Set((existing||[]).map(x=>x.title));
+  let made=0,skipped=0;
+  for(const x of plan){
+    if(x.d<today||have.has(x.t)){skipped++;continue;}
+    const base={title:x.t,due_date:x.d,due_time:null,priority:"normal",done:false};
+    let{error}=await db.from("tasks").insert({...base,candidate_id:p.candidate_id||null,candidate_name:p.candidate_name||null});
+    if(error&&/candidate_/i.test(error.message))({error}=await db.from("tasks").insert(base));
+    if(!error)made++;
+  }
+  return {made,msg:made?`${made} check-in task${made!==1?"s":""} added to Tasks${!rd?" (no guarantee period set on the company, so no end-of-guarantee task)":""}.`:skipped?"Check-in tasks already exist (or the dates have passed).":"No tasks created."};
+}
+
+// ── Statement of account (opens a print-ready page → Save as PDF) ────────
+function statementHtml({co,address,date,lines,logo}){
+  const net=lines.reduce((t,l)=>t+l.net,0),vat=lines.reduce((t,l)=>t+l.vat,0),total=net+vat;
+  const age=[0,0,0,0,0];lines.forEach(l=>{const d=l.daysLate||0;age[d<=0?0:d<=30?1:d<=60?2:d<=90?3:4]+=l.total;});
+  const refs=lines.map(l=>l.no).filter(Boolean).join(", ");
+  const rows=lines.map(l=>`<tr><td class="b">${escHtml(l.no||"—")}</td><td><div class="b">${escHtml(l.desc)}</div><div class="s">${escHtml(l.sub)}</div></td><td>${ukDate(l.issued)}</td><td>${ukDate(l.due)}${l.daysLate>0?`<div class="late">${l.daysLate} days overdue</div>`:""}</td><td class="r">${gbp(l.total)}</td><td class="r b">${gbp(l.total)}</td></tr>`).join("");
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Gaia Search Ltd – Statement of Account – ${escHtml(co)} – ${ukDate(date)}</title>
+<style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;color:#1f1f1f;font-size:11px;margin:0}
+.bar{position:fixed;top:0;left:0;right:0;background:#1f3d1e;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:13px}.bar button{background:#a0d045;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}
+.page{max-width:780px;margin:56px auto 30px;padding:0 10px}@media print{.bar{display:none}.page{margin:0;max-width:none;padding:0}}
+.hd{display:flex;justify-content:space-between;align-items:flex-start}.hd img{height:30px}.co{text-align:right;color:#7a7a7a;font-size:10px;line-height:1.5}.co b{color:#1f1f1f;font-size:12px}
+.rule{border:none;height:1.6px;background:#3f9a3a;margin:14px 0 22px}h1{font-size:28px;margin:0 0 14px;letter-spacing:-.3px}
+.top{display:flex;justify-content:space-between;gap:20px}.lab{font-size:8.5px;color:#7a7a7a;letter-spacing:.8px;text-transform:uppercase}.val{font-weight:700;font-size:11px;margin:3px 0 12px}
+.grid{display:grid;grid-template-columns:150px 170px}.cust{background:#eef6ec;border:1px solid #cfe5ca;padding:12px 14px;min-width:230px}.cust .lab{color:#3f9a3a;font-weight:700;letter-spacing:2px}.cust .n{font-weight:700;font-size:12px;margin:6px 0 4px}.cust div{color:#555;line-height:1.5;white-space:pre-line}
+table{width:100%;border-collapse:collapse;margin-top:24px}th{font-size:8.5px;color:#7a7a7a;text-align:left;letter-spacing:.8px;text-transform:uppercase;border-bottom:1.2px solid #1f1f1f;padding:6px 6px}td{padding:9px 6px;border-bottom:.6px solid #d9d9d9;vertical-align:top}.r{text-align:right}.b{font-weight:700}.s{color:#7a7a7a;font-size:9.5px;margin-top:2px}.late{color:#c0392b;font-size:9px;margin-top:2px}
+.tot{margin:16px 0 0 auto;width:300px}.tot div{display:flex;justify-content:space-between;padding:6px 8px;border-bottom:.6px solid #d9d9d9;color:#7a7a7a}.tot div span:last-child{color:#1f1f1f}.tot .big{background:#eef6ec;border:0;font-weight:700;font-size:14px;color:#1f1f1f;margin-top:8px}.tot .big span:last-child{color:#3f9a3a}
+h3{font-size:10px;letter-spacing:1.4px;margin:26px 0 8px;padding-bottom:5px;border-bottom:1.2px solid #3f9a3a;display:inline-block}
+.age{display:grid;grid-template-columns:repeat(6,1fr);text-align:right;border-top:.6px solid #d9d9d9;border-bottom:.6px solid #d9d9d9}.age div{padding:6px 8px}.age .h{font-size:8.5px;color:#7a7a7a;text-transform:uppercase;letter-spacing:.6px}.age .v{background:#eef6ec;font-weight:600}.age .t{color:#3f9a3a;font-weight:700}
+.note{color:#7a7a7a;font-size:10px;margin-top:8px}.pay{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px 18px}.pay .lab{text-transform:none;letter-spacing:0;font-size:9.5px}.pay .val{margin:2px 0 6px}
+.ft{margin-top:34px;border-top:.6px solid #d9d9d9;padding-top:8px;color:#7a7a7a;font-size:9px}</style></head><body>
+<div class="bar">Statement for ${escHtml(co)} <button onclick="print()">Print / Save as PDF</button><span style="opacity:.75">Choose “Save as PDF” as the destination.</span></div>
+<div class="page"><div class="hd"><img src="${escHtml(logo)}" alt="Gaia Search"><div class="co"><b>GAIA SEARCH LTD</b><br>${GS.addr.map(escHtml).join("<br>")}<br><br>${escHtml(GS.email)}<br>${escHtml(GS.phone)}<br><br>Company Reg. No. ${GS.reg}<br>VAT Reg. No. ${GS.vat}</div></div>
+<hr class="rule"><div class="top"><div><h1>STATEMENT OF ACCOUNT</h1><div class="grid">
+<div><div class="lab">Statement date</div><div class="val">${ukDate(date)}</div></div><div><div class="lab">Balance due</div><div class="val" style="color:#3f9a3a">${gbp(total)}</div></div>
+<div><div class="lab">Currency</div><div class="val">GBP (£)</div></div><div><div class="lab">Invoices outstanding</div><div class="val">${lines.length}</div></div></div></div>
+<div class="cust"><div class="lab">Customer</div><div class="n">${escHtml(co)}</div><div>${escHtml(address||"")}</div></div></div>
+<table><thead><tr><th>Invoice no.</th><th>Description</th><th>Issue date</th><th>Due date</th><th class="r">Invoice total</th><th class="r">Outstanding</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="tot"><div><span>Net</span><span>${gbp(net)}</span></div><div><span>VAT @ 20%</span><span>${gbp(vat)}</span></div><div><span><b style="color:#1f1f1f">Total invoiced</b></span><span><b>${gbp(total)}</b></span></div><div><span>Payments received</span><span>${gbp(0)}</span></div><div class="big"><span>Balance Due</span><span>${gbp(total)}</span></div></div>
+<h3>AGEING SUMMARY</h3><div class="age">${["Current","1–30 days","31–60 days","61–90 days","90+ days","Total due"].map(h=>`<div class="h">${h}</div>`).join("")}${age.map((v,i)=>`<div class="v${i===0?" b":""}">${gbp(v)}</div>`).join("")}<div class="v t">${gbp(total)}</div></div>
+<div class="note">This statement is provided for ledger reconciliation and is not a VAT invoice.</div>
+<h3>PAYMENT METHODS</h3><div class="pay"><div><div class="lab">Bank Name</div><div class="val">${GS.bank.name}</div><div class="lab">Bank Address</div><div class="val" style="font-weight:400">${escHtml(GS.bank.addr)}</div></div>
+<div><div class="lab">Account Name</div><div class="val">Gaia Search Ltd</div><div class="lab">Account Number</div><div class="val">${GS.bank.acct}</div><div class="lab">Sort Code</div><div class="val">${GS.bank.sort}</div></div>
+<div><div class="lab">Payment Reference</div><div class="val">${escHtml(refs||"Invoice number")}</div></div></div>
+<div class="ft">Gaia Search Ltd · Company Reg. No. ${GS.reg} · VAT Reg. No. ${GS.vat}</div></div></body></html>`;
+}
+function openPrintable(html){
+  const w=window.open("","_blank");
+  if(!w){alert("Your browser blocked the new tab – allow pop-ups for gaia-search.com and try again.");return;}
+  w.document.open();w.document.write(html);w.document.close();
+}
+function StatementModal({rows,onClose}){
+  const up3=useUpgrade3();
+  const [cos,setCos]=useState([]);
+  const [co,setCo]=useState("");const [addr,setAddr]=useState("");const [date,setDate]=useState(todayStr());
+  const [msg,setMsg]=useState("");
+  useEffect(()=>{db.from("companies").select("*").then(({data})=>setCos(data||[]));},[]);
+  const open=rows.filter(r=>r.invoice_date&&!r.payment_received);
+  const names=[...new Set(open.map(r=>r.company_name).filter(Boolean))].sort();
+  const coRow=cos.find(c=>sameCompany(c.name,co));
+  const addrKey="gs_stmt_addr_"+coTokens(co).join("_");
+  useEffect(()=>{if(!co)return;let a=coRow?.billing_address||"";if(!a){try{a=localStorage.getItem(addrKey)||"";}catch(e){}}setAddr(a);},[co,coRow?.id]);
+  const lines=open.filter(r=>sameCompany(r.company_name,co)).map(r=>{
+    const m=placementMoney(r,cos);const net=parseFloat(r.fee_amount)||0;const vat=Math.round(net*20)/100;
+    const pct=parseFloat(r.fee_percentage),sal=parseFloat(r.salary);
+    return {no:r.invoice_number,desc:`${r.candidate_name}${r.job_title?` – ${r.job_title}`:""}`,
+      sub:pct&&sal?`Introduction fee – ${pct}% of base salary of ${gbp(sal).replace(".00","")}`:"Introduction fee",
+      issued:r.invoice_date,due:m.dueDate,daysLate:m.daysLate||0,net,vat,total:net+vat};
+  });
+  const make=async()=>{
+    if(!lines.length)return setMsg("No unpaid invoices for that company.");
+    if(lines.some(l=>!l.no))setMsg("Tip: one or more invoices has no invoice number – add it on the Placements page.");
+    try{localStorage.setItem(addrKey,addr);}catch(e){}
+    if(up3?.companies&&coRow&&addr&&addr!==coRow.billing_address)await db.from("companies").update({billing_address:addr}).eq("id",coRow.id);
+    openPrintable(statementHtml({co:coRow?.name||co,address:addr,date,lines,logo:location.origin+"/logo-dark.png"}));
+  };
+  return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="modal" style={{maxWidth:520}}>
+      <h3>Statement of account</h3>
+      <div style={{fontSize:12,color:"var(--t2)",marginBottom:12}}>Lists every unpaid invoice for one client, in your invoice style, with an ageing summary and your bank details. It opens in a new tab ready to save as a PDF.</div>
+      <div className="fr"><label>Client</label>
+        <select value={co} onChange={e=>setCo(e.target.value)}><option value="">{names.length?"Choose a client with unpaid invoices…":"No unpaid invoices"}</option>{names.map(n=><option key={n}>{n}</option>)}</select></div>
+      <div className="fr"><label>Billing address (as it should appear)</label>
+        <textarea value={addr} onChange={e=>setAddr(e.target.value)} rows={4} placeholder={"Purchase Ledger Team\n33 Sheep Street\nCirencester\nGL7 1RQ"}/></div>
+      <div className="fr"><label>Statement date</label><input type="date" value={date} onChange={e=>setDate(e.target.value)}/></div>
+      {co&&<div style={{background:"var(--bg2)",borderRadius:8,padding:"8px 10px",fontSize:12,marginBottom:8}}>
+        {lines.map((l,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",gap:8,padding:"2px 0"}}><span>{l.no||"(no number)"} · {l.desc}</span><b>{gbp(l.total)}</b></div>)}
+        <div style={{display:"flex",justifyContent:"space-between",borderTop:"0.5px solid var(--br)",marginTop:4,paddingTop:4}}><span>Balance due (inc. VAT)</span><b>{gbp(lines.reduce((t,l)=>t+l.total,0))}</b></div>
+      </div>}
+      {msg&&<div style={{fontSize:11,color:"#854f0b",marginBottom:8}}>{msg}</div>}
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+        <button className="btn-o" onClick={onClose}>Close</button>
+        <button className="btn-a" disabled={!co} onClick={make}>Open statement</button>
+      </div>
+    </div>
+  </div>;
+}
+
+// ── Payment chaser email ─────────────────────────────────────────────────
+function chaserText(p,m){
+  const net=parseFloat(p.fee_amount)||0,total=net*1.2,no=p.invoice_number||"(invoice number)";
+  const late=m?.daysLate||0;
+  const subject=`Invoice ${no} – payment ${late>0?"overdue":"reminder"} – Gaia Search`;
+  const body=`Hi,
+
+I hope you're well. I'm following up on invoice ${no} for ${gbp(total)} (including VAT), for ${p.candidate_name}'s placement${p.job_title?` as ${p.job_title}`:""}. It was due on ${ukDate(m?.dueDate)}${late>0?` and is now ${late} day${late!==1?"s":""} overdue`:""}, and I can't see the payment on our side yet.
+
+Could you let me know when it's scheduled for payment? If it's already been paid, please send over the remittance and I'll update our records.${late>30?"\n\nAs this is now more than 30 days overdue, I'd be grateful if it could be paid within the next 7 days.":""}
+
+Payment details:
+Gaia Search Ltd · Tide Bank · Account ${GS.bank.acct} · Sort code ${GS.bank.sort} · Reference ${no}
+
+Many thanks,
+Shaun`;
+  return {subject,body};
+}
+function ChaserModal({p,m,onClose}){
+  const [co,setCo]=useState(null);const [copied,setCopied]=useState(false);const [compose,setCompose]=useState(false);
+  const [outlook,setOutlook]=useState(outlookState.status);
+  useEffect(()=>{db.from("companies").select("*").then(({data})=>setCo((data||[]).find(c=>sameCompany(c.name,p.company_name))||null));
+    const l=()=>setOutlook(outlookState.status);outlookState.listeners.add(l);return()=>outlookState.listeners.delete(l);},[]);
+  const t=chaserText(p,m);
+  const [subject,setSubject]=useState(t.subject);const [body,setBody]=useState(t.body);
+  const to=co?.accounts_email||"";
+  if(compose)return <ComposeEmailModal to={to} name="" subject={subject} body={body} onClose={onClose} onSent={async()=>{await db.from("activity_log").insert({entity_type:"company",entity_id:co?.id||null,entity_name:p.company_name||"",activity_type:"Email",subject:`Payment chaser – invoice ${p.invoice_number||""}`,body:null});}}/>;
+  return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="modal" style={{maxWidth:560}}>
+      <h3>Chase payment – {p.company_name}</h3>
+      <div className="fr"><label>Subject</label><input value={subject} onChange={e=>setSubject(e.target.value)}/></div>
+      <div className="fr"><label>Message</label><textarea value={body} onChange={e=>setBody(e.target.value)} rows={14} style={{fontSize:12}}/></div>
+      {!to&&<div style={{fontSize:11,color:"var(--t3)",marginBottom:8}}>Tip: add an accounts email on the company (Companies → Edit) and it'll be filled in for you.</div>}
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end",flexWrap:"wrap"}}>
+        <button className="btn-o" onClick={onClose}>Close</button>
+        <button className="btn-o" onClick={()=>{navigator.clipboard?.writeText(body);setCopied(true);setTimeout(()=>setCopied(false),2000);}}>{copied?"✓ Copied":"📋 Copy message"}</button>
+        {outlook?.connected
+          ?<button className="btn-a" onClick={()=>setCompose(true)}>Send from Outlook</button>
+          :<a className="btn-a" style={{textDecoration:"none"}} href={`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>Open in email</a>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── Client shortlists: private link, anonymised, client clicks Interview/Maybe/No ──
+const SHORTLIST_URL=t=>`${location.origin}/shortlist.html?s=${t}`;
+const candAlias=i=>`Candidate ${String.fromCharCode(65+(i%26))}${i>=26?Math.floor(i/26)+1:""}`;
+function anonCard(c,i){
+  const sal=c.salary_expect?`£${Number(c.salary_expect).toLocaleString()}`:(c.salary||"");
+  return {key:String.fromCharCode(65+(i%26))+(i>=26?Math.floor(i/26)+1:""),alias:candAlias(i),candidate_id:c.id,name:c.name||"",
+    headline:cleanTitle(c.role)||"",location:c.location||"",salary:sal,notice:c.notice||"",experience:c.experience||"",
+    licences:(c.licences||[]).join(", "),cieem:c.cieem_level||"",driving:c.driving_licence||"",summary:""};
+}
+function ShortlistModal({job,entries,onClose,onCreated}){
+  const up3=useUpgrade3();
+  const [cands,setCands]=useState(null);
+  const [sel,setSel]=useState(()=>new Set(entries.filter(e=>!["Rejected","Placed"].includes(e.stage)).map(e=>e.candidates?.id).filter(Boolean)));
+  const [cards,setCards]=useState({});
+  const [title,setTitle]=useState(`${job.title} – shortlist`);
+  const [intro,setIntro]=useState(`Here are the candidates I'd recommend for your ${job.title} role. Each profile is anonymised – choose Interview, Maybe or No for each one, add a comment if you like, and I'll come straight back to you.\n\nShaun`);
+  const [busy,setBusy]=useState("");const [err,setErr]=useState("");const [link,setLink]=useState("");const [copied,setCopied]=useState(false);
+  useEffect(()=>{
+    const ids=entries.map(e=>e.candidates?.id).filter(Boolean);
+    if(!ids.length){setCands([]);return;}
+    db.from("candidates").select("*").in("id",ids).then(({data})=>{
+      const list=(data||[]).sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));setCands(list);
+      const cs={};list.forEach((c,i)=>{cs[c.id]=anonCard(c,i);});setCards(cs);
+    });
+  },[]);
+  const chosen=(cands||[]).filter(c=>sel.has(c.id));
+  const upd=(id,k,v)=>setCards(p=>({...p,[id]:{...p[id],[k]:v}}));
+  const writeSummaries=async()=>{
+    setErr("");
+    for(const c of chosen){
+      setBusy(`Writing ${cards[c.id]?.alias}…`);
+      try{
+        const r=await claudeJSON(
+          "You write anonymised candidate summaries for a UK environmental/ecology recruitment agency's client shortlist. NEVER include the candidate's name, contact details, current or past employer names, university names, or anything else that would identify them. Use UK English. Be specific about skills, surveys, licences, software and project types.",
+          `Role being filled: ${job.title}${job.companies?.name?` at ${job.companies.name}`:""}.\nCandidate CRM fields: role ${c.role||"?"}; experience ${c.experience||"?"}; location ${c.location||"?"}; licences ${(c.licences||[]).join(", ")||"none listed"}; CIEEM ${c.cieem_level||"?"}; skills ${(Array.isArray(c.skills)?c.skills.join(", "):c.skills)||"?"}; notes ${String(c.notes||"").slice(0,800)}.\nCV text (may be empty):\n${String(c.cv_text||"").slice(0,7000)}\n\nReturn {"headline":"short anonymised job title, max 8 words","summary":"3 short bullet points separated by newlines, each starting with '• ', focused on why they fit this role"}`,1200);
+        setCards(p=>({...p,[c.id]:{...p[c.id],headline:r.headline||p[c.id].headline,summary:r.summary||p[c.id].summary}}));
+      }catch(e){setErr(e.message);break;}
+    }
+    setBusy("");
+  };
+  const create=async()=>{
+    if(!chosen.length)return setErr("Choose at least one candidate.");
+    setBusy("Creating link…");setErr("");
+    const items=chosen.map((c,i)=>({...cards[c.id],key:String.fromCharCode(65+(i%26))+(i>=26?Math.floor(i/26)+1:""),alias:candAlias(i)}));
+    const{data,error}=await db.from("shortlists").insert({title:title.trim()||job.title,company_name:job.companies?.name||null,job_id:job.id,intro,items}).select("token").single();
+    setBusy("");
+    if(error)return setErr(error.message+(/shortlists|relation|schema cache/i.test(error.message)?" — "+UP3_HINT:""));
+    setLink(SHORTLIST_URL(data.token));
+    for(const c of chosen)await db.from("activity_log").insert({entity_type:"candidate",entity_id:c.id,entity_name:c.name||"",activity_type:"Note",subject:`Shortlisted for ${job.title}${job.companies?.name?` (${job.companies.name})`:""} – shared with client`,body:null});
+    onCreated&&onCreated();
+  };
+  return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+    <div className="modal" style={{maxWidth:720}}>
+      <h3>Share a shortlist with {job.companies?.name||"the client"}</h3>
+      {up3&&!up3.shortlists&&<div style={{fontSize:12,background:"rgba(186,117,23,0.13)",color:"#854f0b",borderRadius:8,padding:"8px 10px",marginBottom:10}}>{UP3_HINT}</div>}
+      {link?<div>
+        <div style={{fontSize:13,marginBottom:8}}>✓ Shortlist ready. Send this private link to your client – they'll see anonymised profiles and can choose Interview, Maybe or No. Their answers appear on this job and on each candidate's record.</div>
+        <div style={{display:"flex",gap:6}}><input readOnly value={link} onFocus={e=>e.target.select()} style={{flex:1,fontSize:12}}/>
+          <button className="btn-a" onClick={()=>{navigator.clipboard?.writeText(link);setCopied(true);setTimeout(()=>setCopied(false),2000);}}>{copied?"✓ Copied":"Copy link"}</button>
+          <a className="btn-o" href={link} target="_blank" rel="noreferrer" style={{textDecoration:"none"}}>Preview</a></div>
+        <div style={{fontSize:11,color:"var(--t3)",marginTop:6}}>The link works for 60 days. You can switch it off any time from the job page.</div>
+        <div style={{display:"flex",justifyContent:"flex-end",marginTop:14}}><button className="btn-o" onClick={onClose}>Done</button></div>
+      </div>:<>
+        <div className="fr"><label>Title</label><input value={title} onChange={e=>setTitle(e.target.value)}/></div>
+        <div className="fr"><label>Message to the client</label><textarea value={intro} onChange={e=>setIntro(e.target.value)} rows={4}/></div>
+        {!cands?<div style={{fontSize:12,color:"var(--t3)"}}>Loading candidates…</div>:cands.length===0?<div style={{fontSize:12,color:"var(--t3)"}}>Add candidates to this job first.</div>:<>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:"6px 0"}}>
+            <div style={sectionHead}>Candidates ({chosen.length} chosen)</div>
+            <button className="btn-o" style={{fontSize:11,padding:"4px 10px"}} disabled={!!busy||!chosen.length} onClick={writeSummaries}>✦ Write anonymised summaries with AI</button>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:8,maxHeight:"46vh",overflowY:"auto"}}>
+            {cands.map(c=>{const k=cards[c.id]||{};const on=sel.has(c.id);return <div key={c.id} style={{border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 12px",background:on?"var(--bg)":"var(--bg2)",opacity:on?1:0.6}}>
+              <label style={{display:"flex",alignItems:"center",gap:8,fontSize:13,fontWeight:600,cursor:"pointer",margin:0}}>
+                <input type="checkbox" checked={on} onChange={()=>setSel(s=>{const n=new Set(s);n.has(c.id)?n.delete(c.id):n.add(c.id);return n;})} style={{width:"auto"}}/>
+                {c.name} <span style={{fontWeight:400,color:"var(--t3)",fontSize:11}}>· shown to client as an anonymous profile</span>
+              </label>
+              {on&&<div style={{marginTop:8,display:"grid",gridTemplateColumns:"1fr 1fr",gap:6}}>
+                <input value={k.headline||""} onChange={e=>upd(c.id,"headline",e.target.value)} placeholder="Headline (e.g. Senior Ecologist)" style={{fontSize:12}}/>
+                <input value={k.location||""} onChange={e=>upd(c.id,"location",e.target.value)} placeholder="Location" style={{fontSize:12}}/>
+                <input value={k.salary||""} onChange={e=>upd(c.id,"salary",e.target.value)} placeholder="Salary expectation" style={{fontSize:12}}/>
+                <input value={k.notice||""} onChange={e=>upd(c.id,"notice",e.target.value)} placeholder="Notice period" style={{fontSize:12}}/>
+                <input value={k.licences||""} onChange={e=>upd(c.id,"licences",e.target.value)} placeholder="Licences" style={{fontSize:12,gridColumn:"1 / -1"}}/>
+                <textarea value={k.summary||""} onChange={e=>upd(c.id,"summary",e.target.value)} rows={3} placeholder="• Why they fit (no names or employers)" style={{fontSize:12,gridColumn:"1 / -1"}}/>
+              </div>}
+            </div>;})}
+          </div>
+        </>}
+        {busy&&<div style={{fontSize:12,color:"var(--t2)",marginTop:8}}><span className="spin"></span> {busy}</div>}
+        <Err msg={err}/>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}>
+          <button className="btn-o" onClick={onClose} disabled={!!busy}>Cancel</button>
+          <button className="btn-a" onClick={create} disabled={!!busy||!chosen.length}>Create private link</button>
+        </div>
+      </>}
+    </div>
+  </div>;
+}
+function JobShortlists({job,tick}){
+  const [rows,setRows]=useState(null);const [copied,setCopied]=useState("");
+  const load=()=>db.from("shortlists").select("*").eq("job_id",job.id).order("created_at",{ascending:false}).then(({data,error})=>setRows(error?[]:(data||[])));
+  useEffect(()=>{load();},[job.id,tick]);
+  if(!rows||!rows.length)return null;
+  const VC={Interview:["rgba(95,169,43,0.16)","#3b6d11"],Maybe:["rgba(186,117,23,0.14)","#854f0b"],No:["rgba(226,75,74,0.12)","#a32d2d"]};
+  return <div style={{background:"var(--bg)",border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",margin:"8px 0 14px"}}>
+    <div style={{...sectionHead,marginBottom:6}}>Shared shortlists</div>
+    {rows.map(s=>{const fb=s.feedback||{};const expired=s.revoked||(s.expires_at&&s.expires_at<new Date().toISOString());
+      return <div key={s.id} style={{padding:"6px 0",borderTop:"0.5px solid var(--br)"}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+          <span style={{fontSize:12,fontWeight:600}}>{s.title}</span>
+          <span style={{fontSize:11,color:"var(--t3)"}}>shared {niceDate(String(s.created_at).slice(0,10))}{expired?" · link switched off":""}</span>
+          <span style={{flex:1}}/>
+          {!expired&&<button className="btn-o" style={{fontSize:11,padding:"2px 8px"}} onClick={()=>{navigator.clipboard?.writeText(SHORTLIST_URL(s.token));setCopied(s.id);setTimeout(()=>setCopied(""),2000);}}>{copied===s.id?"✓ Copied":"Copy link"}</button>}
+          {!expired&&<button className="btn-o" style={{fontSize:11,padding:"2px 8px"}} onClick={async()=>{if(!confirm("Switch this link off? The client will no longer be able to open it."))return;await db.from("shortlists").update({revoked:true}).eq("id",s.id);load();}}>Switch off</button>}
+        </div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:5,marginTop:5}}>
+          {(s.items||[]).map(it=>{const f=fb[it.key];const [bg,col]=f?VC[f.verdict]:["var(--bg2)","var(--t3)"];
+            return <span key={it.key} title={f?`${f.verdict}${f.by?` – ${f.by}`:""}${f.comment?`: ${f.comment}`:""}`:"No answer yet"} style={{fontSize:11,borderRadius:10,padding:"2px 9px",background:bg,color:col}}>
+              {it.name||it.alias}: {f?f.verdict:"waiting"}{f?.comment?" 💬":""}</span>;})}
+        </div>
+      </div>;})}
+  </div>;
+}
+
+// ── Branded, anonymised CV ───────────────────────────────────────────────
+async function candidateCvText(c){
+  if(c.cv_text&&c.cv_text.length>200)return c.cv_text;
+  const path=cvStoragePath(c);if(!path)return "";
+  const{data,error}=await db.storage.from("candidate-cvs").download(path);
+  if(error||!data)return "";
+  return await extractFileText(data,c.cv_filename||path);
+}
+function brandedCvHtml({cv,c,opts,logo,forPrint}){
+  const ref=`GS-${String(c.id).replace(/-/g,"").slice(0,5).toUpperCase()}`;
+  const nm=opts.anon?`Candidate ${ref}`:(c.name||"Candidate");
+  const facts=[["Location",c.location],["Notice period",c.notice],opts.salary?["Salary expectation",c.salary_expect?`£${Number(c.salary_expect).toLocaleString()}`:c.salary]:null,
+    ["Driving licence",c.driving_licence],["CIEEM",c.cieem_level],["Licences",(c.licences||[]).join(", ")||(cv.licences||[]).join(", ")]].filter(x=>x&&x[1]);
+  const list=a=>(a||[]).filter(Boolean);
+  const sec=(t,inner)=>inner?`<h2>${t}</h2>${inner}`:"";
+  const exp=list(cv.experience).map(e=>`<div class="job"><div class="jt"><b>${escHtml(e.title||"")}</b>${e.employer?` <span>· ${escHtml(e.employer)}</span>`:""}<em>${escHtml(e.dates||"")}</em></div>${e.location?`<div class="jl">${escHtml(e.location)}</div>`:""}<ul>${list(e.bullets).map(b=>`<li>${escHtml(b)}</li>`).join("")}</ul></div>`).join("");
+  const edu=list(cv.education).map(e=>`<div class="ed"><b>${escHtml(e.qualification||"")}</b>${e.institution?` · ${escHtml(e.institution)}`:""}${e.year?` <em>${escHtml(e.year)}</em>`:""}</div>`).join("");
+  const chips=a=>list(a).length?`<div class="chips">${list(a).map(x=>`<span>${escHtml(x)}</span>`).join("")}</div>`:"";
+  const ul=a=>list(a).length?`<ul>${list(a).map(x=>`<li>${escHtml(x)}</li>`).join("")}</ul>`:"";
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Gaia Search – ${escHtml(nm)}${cv.headline?` – ${escHtml(cv.headline)}`:""}</title>
+<style>@page{size:A4;margin:14mm 14mm 16mm}*{box-sizing:border-box}body{font-family:Helvetica,Arial,sans-serif;color:#1f2a1e;font-size:10.5px;line-height:1.5;margin:0}
+.bar{position:fixed;top:0;left:0;right:0;background:#1f3d1e;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:13px;z-index:2}.bar button{background:#a0d045;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer}
+.page{max-width:780px;margin:${forPrint?"56px auto 30px":"0 auto"};padding:0 10px}@media print{.bar{display:none}.page{margin:0;max-width:none;padding:0}}
+.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #3f9a3a;padding-bottom:10px}.hd img{height:26px}.hd div{text-align:right;font-size:9px;color:#6b776a;letter-spacing:1.2px;text-transform:uppercase}
+h1{font-size:24px;margin:16px 0 0;letter-spacing:-.3px}.head{font-size:13px;color:#3f9a3a;font-weight:600;margin:2px 0 12px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;background:#eef6ec;border:1px solid #cfe5ca;border-radius:6px;padding:10px 14px}.facts div{font-size:10px}.facts b{display:block;font-size:8.5px;color:#6b776a;text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+h2{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#3f9a3a;margin:18px 0 6px;padding-bottom:4px;border-bottom:.6px solid #cfe5ca}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{background:#f3f7f1;border:.6px solid #cfe5ca;border-radius:10px;padding:1px 8px;font-size:9.5px}
+.job{margin-bottom:10px;break-inside:avoid}.jt{display:flex;gap:4px;align-items:baseline}.jt span{color:#4d5a4c}.jt em{margin-left:auto;font-style:normal;color:#6b776a;font-size:9.5px;white-space:nowrap}.jl{color:#6b776a;font-size:9.5px}
+ul{margin:4px 0 0 0;padding-left:16px}li{margin:1px 0}.ed{margin:2px 0}.ed em{font-style:normal;color:#6b776a}
+.ft{margin-top:22px;border-top:.6px solid #cfe5ca;padding-top:8px;font-size:8.5px;color:#6b776a;display:flex;justify-content:space-between;gap:12px}</style></head><body>
+${forPrint?`<div class="bar">${escHtml(nm)} <button onclick="print()">Print / Save as PDF</button><span style="opacity:.75">Choose “Save as PDF” as the destination.</span></div>`:""}
+<div class="page"><div class="hd"><img src="${escHtml(logo)}" alt="Gaia Search"><div>Candidate profile${opts.anon?`<br>Ref ${ref}`:""}</div></div>
+<h1>${escHtml(nm)}</h1><div class="head">${escHtml(cv.headline||cleanTitle(c.role)||"")}</div>
+${facts.length?`<div class="facts">${facts.map(([k,v])=>`<div><b>${k}</b>${escHtml(v)}</div>`).join("")}</div>`:""}
+${sec("Profile",cv.profile?`<div>${escHtml(cv.profile)}</div>`:"")}
+${sec("Key skills",chips(cv.key_skills))}
+${sec("Licences & accreditations",chips(cv.licences))}
+${sec("Experience",exp)}
+${sec("Education",edu)}
+${sec("Training & CPD",ul(cv.training))}
+${sec("Memberships",ul(cv.memberships))}
+<div class="ft"><span>Presented by Gaia Search · ${GS.email} · ${GS.phone} · ${GS.web}</span><span>Please arrange all contact and interviews through Gaia Search. Introductions are subject to our terms of business.</span></div>
+</div></body></html>`;
+}
+function BrandedCvButton({cand}){
+  const [open,setOpen]=useState(false);
+  return <>
+    <button onClick={()=>setOpen(true)} className="reach-btn" title="Turn their CV into a Gaia Search branded, anonymised CV"><Icon n="doc" size={14}/>Branded CV</button>
+    {open&&<BrandedCvModal cand={cand} onClose={()=>setOpen(false)}/>}
+  </>;
+}
+function BrandedCvModal({cand,onClose}){
+  const [opts,setOpts]=useState({anon:true,hideEmployers:false,salary:false});
+  const [cv,setCv]=useState(null);const [busy,setBusy]=useState("");const [err,setErr]=useState("");
+  const build=async()=>{
+    setErr("");setBusy("Reading their CV…");
+    try{
+      const{data:full}=await db.from("candidates").select("*").eq("id",cand.id).single();
+      const c=full||cand;
+      const text=await candidateCvText(c);
+      if(!text||text.length<150){setBusy("");return setErr("There's no readable CV on file for this candidate. Upload their CV (PDF or Word) first.");}
+      setBusy("Rewriting it in Gaia Search format…");
+      const r=await claudeJSON(
+        `You reformat CVs for Gaia Search, a UK environmental and ecology recruitment agency, into a clean branded profile. Keep every factual detail accurate – never invent or embellish. UK English. Remove ALL personal contact details (phone, email, home address, date of birth, photos, LinkedIn URLs, references).${opts.anon?" Remove the candidate's name everywhere.":""}${opts.hideEmployers?" Replace employer names with a neutral description (e.g. 'Multidisciplinary consultancy', 'Ecology consultancy', 'Local authority').":""} Keep bullet points concise (max 6 per role, each under 25 words).`,
+        `CV text:\n${text.slice(0,24000)}\n\nReturn {"headline":"current/target job title","profile":"3–4 sentence professional profile in the third person","key_skills":["…"],"licences":["protected species licences, CSCS, PTS, first aid etc."],"experience":[{"title":"","employer":"","dates":"e.g. Mar 2021 – Present","location":"","bullets":["…"]}],"education":[{"qualification":"","institution":"","year":""}],"training":["…"],"memberships":["e.g. ACIEEM"]}`,
+        8000);
+      setCv({data:r,c});
+    }catch(e){setErr(e.message);}
+    setBusy("");
+  };
+  const html=cv?brandedCvHtml({cv:cv.data,c:cv.c,opts,logo:location.origin+"/logo-dark.png",forPrint:false}):"";
+  const logIt=async()=>{await db.from("activity_log").insert({entity_type:"candidate",entity_id:cand.id,entity_name:cand.name||"",activity_type:"Note",subject:`Branded CV created${opts.anon?" (anonymised)":""}`,body:null});};
+  return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+    <div className="modal" style={{maxWidth:cv?860:480}}>
+      <h3>Branded CV – {cand.name}</h3>
+      <div style={{display:"flex",flexWrap:"wrap",gap:14,fontSize:12,marginBottom:10}}>
+        {[["anon","Anonymise (hide name)"],["hideEmployers","Hide employer names"],["salary","Show salary expectation"]].map(([k,l])=>
+          <label key={k} style={{display:"flex",alignItems:"center",gap:6,cursor:"pointer",margin:0}}><input type="checkbox" checked={opts[k]} onChange={e=>setOpts(o=>({...o,[k]:e.target.checked}))} style={{width:"auto"}}/>{l}</label>)}
+      </div>
+      {!cv&&<div style={{fontSize:12,color:"var(--t2)",marginBottom:10}}>Takes their CV on file, strips contact details, and lays it out in your branding with a "contact via Gaia Search" footer. Check it before sending – AI can make mistakes.</div>}
+      {cv&&<iframe title="Branded CV preview" srcDoc={html} style={{width:"100%",height:"58vh",border:"0.5px solid var(--br)",borderRadius:8,background:"#fff"}}/>}
+      {busy&&<div style={{fontSize:12,color:"var(--t2)",marginTop:8}}><span className="spin"></span> {busy}</div>}
+      <Err msg={err}/>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}>
+        <button className="btn-o" onClick={onClose} disabled={!!busy}>Close</button>
+        <button className={cv?"btn-o":"btn-a"} onClick={build} disabled={!!busy}>{cv?"↺ Rebuild":"✦ Build branded CV"}</button>
+        {cv&&<button className="btn-a" onClick={()=>{openPrintable(brandedCvHtml({cv:cv.data,c:cv.c,opts,logo:location.origin+"/logo-dark.png",forPrint:true}));logIt();}}>Open & save as PDF</button>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── AI call notes: paste or dictate → summary, field updates, follow-up tasks ──
+function CallNotesButton({cand,onSaved}){
+  const [open,setOpen]=useState(false);
+  return <>
+    <button onClick={()=>setOpen(true)} className="reach-btn" title="Paste or dictate call notes – AI files the key facts"><Icon n="list" size={14}/>Call notes</button>
+    {open&&<CallNotesModal cand={cand} onClose={()=>setOpen(false)} onSaved={onSaved}/>}
+  </>;
+}
+function CallNotesModal({cand,onClose,onSaved}){
+  const [text,setText]=useState("");const [res,setRes]=useState(null);const [busy,setBusy]=useState("");const [err,setErr]=useState("");
+  const [apply,setApply]=useState({});const [tasks,setTasks]=useState([]);const [summary,setSummary]=useState("");
+  const [listening,setListening]=useState(false);const recRef=React.useRef(null);
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const toggleDictate=()=>{
+    if(listening){recRef.current&&recRef.current.stop();return;}
+    const r=new SR();r.lang="en-GB";r.continuous=true;r.interimResults=false;
+    r.onresult=e=>{let t="";for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript+" ";if(t)setText(x=>(x?x.trimEnd()+" ":"")+t.trim());};
+    r.onend=()=>setListening(false);r.onerror=ev=>{setListening(false);if(ev.error!=="aborted")setErr("Dictation stopped: "+ev.error);};
+    recRef.current=r;r.start();setListening(true);
+  };
+  useEffect(()=>()=>{try{recRef.current&&recRef.current.stop();}catch(e){}},[]);
+  const summarise=async()=>{
+    if(text.trim().length<15)return setErr("Paste or dictate some notes first.");
+    setErr("");setBusy("Reading your notes…");
+    try{
+      const r=await claudeJSON(
+        "You are a UK recruitment consultant's assistant. Turn rough call notes with a candidate into structured facts. Only include facts actually stated in the notes – use null when something isn't mentioned. UK English.",
+        `Candidate: ${cand.name}. Current CRM: role ${cand.role||"?"}, location ${cand.location||"?"}, notice ${cand.notice||"?"}, expected salary ${cand.salary_expect||"?"}.\nToday is ${todayStr()}.\n\nCall notes:\n${text.slice(0,12000)}\n\nReturn {"summary":"3–5 sentence summary of the call","salary_expectation_gbp":number or null,"notice":"e.g. 1 month" or null,"location":"town/area they're based in" or null,"looking_for":"roles/sectors/locations they want" or null,"open_to_relocation":"…" or null,"interviewing_elsewhere":"…" or null,"availability":"…" or null,"next_steps":[{"task":"short action for the recruiter","due_in_days":number}]}`,
+        2000);
+      setRes(r);
+      const body=[r.summary,r.looking_for&&`Looking for: ${r.looking_for}`,r.open_to_relocation&&`Relocation: ${r.open_to_relocation}`,r.interviewing_elsewhere&&`Interviewing elsewhere: ${r.interviewing_elsewhere}`,r.availability&&`Availability: ${r.availability}`].filter(Boolean).join("\n");
+      setSummary(body);
+      setApply({salary:!!r.salary_expectation_gbp&&Number(r.salary_expectation_gbp)!==Number(cand.salary_expect),notice:!!r.notice&&r.notice!==cand.notice,location:!!r.location&&r.location!==cand.location});
+      setTasks((r.next_steps||[]).map(t=>({...t,on:true})));
+    }catch(e){setErr(e.message);}
+    setBusy("");
+  };
+  const save=async()=>{
+    setBusy("Saving…");setErr("");
+    const{error}=await db.from("activity_log").insert({entity_type:"candidate",entity_id:cand.id,entity_name:cand.name||"",activity_type:"Call",subject:"Call notes",body:summary.trim()||null});
+    if(error){setBusy("");return setErr(error.message);}
+    const upd={};
+    if(apply.salary&&res.salary_expectation_gbp)upd.salary_expect=salaryNum(res.salary_expectation_gbp);
+    if(apply.notice&&res.notice)upd.notice=res.notice;
+    if(apply.location&&res.location)upd.location=res.location;
+    if(Object.keys(upd).length){const{error:e2}=await db.from("candidates").update(upd).eq("id",cand.id);if(e2)setErr("Notes saved, but couldn't update the record: "+e2.message);}
+    for(const t of tasks.filter(t=>t.on&&t.task)){
+      const base={title:`${t.task} – ${cand.name}`,due_date:addDays(todayStr(),Math.max(0,parseInt(t.due_in_days,10)||1)),due_time:null,priority:"normal",done:false};
+      let{error:e3}=await db.from("tasks").insert({...base,candidate_id:cand.id,candidate_name:cand.name||null});
+      if(e3&&/candidate_/i.test(e3.message))await db.from("tasks").insert(base);
+    }
+    await markActiveIfNew(cand.id);
+    setBusy("");onSaved&&onSaved();onClose();
+  };
+  const chk=(k,l)=><label style={{display:"flex",alignItems:"center",gap:6,fontSize:12,cursor:"pointer",margin:0}}><input type="checkbox" checked={!!apply[k]} onChange={e=>setApply(a=>({...a,[k]:e.target.checked}))} style={{width:"auto"}}/>{l}</label>;
+  return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+    <div className="modal" style={{maxWidth:600}}>
+      <h3>Call notes – {cand.name}</h3>
+      {!res?<>
+        <div style={{fontSize:12,color:"var(--t2)",marginBottom:8}}>Paste your notes or a call transcript{SR?", or press Dictate and talk":""}. AI pulls out salary, notice, what they want and next steps for you to check before saving.</div>
+        <textarea value={text} onChange={e=>setText(e.target.value)} rows={10} placeholder="e.g. Spoke to Mark – happy at RSK but wants more peatland work, open to Scotland/N England, 1 month notice, looking for £48–50k, interviewing with one other firm. Send him the Gavia spec, call Friday." style={{fontSize:12}}/>
+        {SR&&<button className="btn-o" style={{marginTop:6,fontSize:12,background:listening?"rgba(226,75,74,0.12)":undefined}} onClick={toggleDictate}>{listening?"■ Stop dictating":"🎙 Dictate"}</button>}
+      </>:<>
+        <div className="fr"><label>Summary (saved to their activity as a call)</label><textarea value={summary} onChange={e=>setSummary(e.target.value)} rows={6} style={{fontSize:12}}/></div>
+        {(res.salary_expectation_gbp||res.notice||res.location)&&<div style={{background:"var(--bg2)",borderRadius:8,padding:"8px 10px",display:"flex",flexDirection:"column",gap:5,marginBottom:10}}>
+          <div style={sectionHead}>Update their record</div>
+          {res.salary_expectation_gbp&&chk("salary",`Expected salary → £${Number(res.salary_expectation_gbp).toLocaleString()}${cand.salary_expect?` (was £${Number(cand.salary_expect).toLocaleString()})`:""}`)}
+          {res.notice&&chk("notice",`Notice period → ${res.notice}${cand.notice?` (was ${cand.notice})`:""}`)}
+          {res.location&&chk("location",`Location → ${res.location}${cand.location?` (was ${cand.location})`:""}`)}
+        </div>}
+        {tasks.length>0&&<div style={{background:"var(--bg2)",borderRadius:8,padding:"8px 10px",display:"flex",flexDirection:"column",gap:5}}>
+          <div style={sectionHead}>Follow-up tasks</div>
+          {tasks.map((t,i)=><label key={i} style={{display:"flex",alignItems:"center",gap:6,fontSize:12,cursor:"pointer",margin:0}}>
+            <input type="checkbox" checked={t.on} onChange={e=>setTasks(ts=>ts.map((x,j)=>j===i?{...x,on:e.target.checked}:x))} style={{width:"auto"}}/>
+            {t.task} <span style={{color:"var(--t3)"}}>· due {niceDate(addDays(todayStr(),Math.max(0,parseInt(t.due_in_days,10)||1)))}</span></label>)}
+        </div>}
+      </>}
+      {busy&&<div style={{fontSize:12,color:"var(--t2)",marginTop:8}}><span className="spin"></span> {busy}</div>}
+      <Err msg={err}/>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}>
+        <button className="btn-o" onClick={onClose} disabled={!!busy}>Cancel</button>
+        {res&&<button className="btn-o" onClick={()=>setRes(null)} disabled={!!busy}>← Back to notes</button>}
+        {!res?<button className="btn-a" onClick={summarise} disabled={!!busy}>✦ Summarise</button>
+             :<button className="btn-a" onClick={save} disabled={!!busy}>Save to record</button>}
+      </div>
+    </div>
+  </div>;
+}
+
 
 // ── Dark Mode Toggle ──────────────────────────────────────────────────────
 function DarkModeToggle(){
@@ -2583,6 +3280,8 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
             :<a href={linkedinSearchUrl(c)} target="_blank" rel="noreferrer" className="reach-btn ghost" title="No LinkedIn saved — search for them, then paste their profile URL via Edit"><span style={{fontWeight:800,fontSize:12,color:"#0a66c2"}}>in</span>Find</a>}
           <button onClick={()=>{onClose&&onClose();openAiTool("pitch",{candId:c.id});}} className="reach-btn" title="Write a pitch email for this candidate with AI"><Icon n="pen" size={14}/>Pitch</button>
           <button onClick={()=>{onClose&&onClose();openAiTool("match",{candId:c.id});}} className="reach-btn" title="Score this candidate against a job with AI"><Icon n="target" size={14}/>Match</button>
+          <CallNotesButton cand={c} onSaved={afterLog}/>
+          <BrandedCvButton cand={c}/>
           {!c.phone&&!c.email&&<span style={{fontSize:11,color:"var(--t3)",alignSelf:"center",flexBasis:"100%"}}>No phone or email saved — add them via Edit</span>}
         </div>
         {autoNote&&<div className="auto-note">
@@ -2685,6 +3384,7 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
         </div>
         {/* Hotlists */}
         <CandidateHotlists cand={c}/>
+        <CandidateIntroductions cand={c}/>
         {/* Tasks */}
         <CandidateTasks cand={c}/>
         {/* Activity log */}
@@ -3504,6 +4204,7 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
         {/* Client activity — calls, meetings, emails with this company */}
         <CompanyActivity company={c}/>
         <EmailHistory companyId={c.id}/>
+        <CompanyIntroductions company={c}/>
         {/* Details */}
         <div>
           <div style={{fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8}}>Details</div>
@@ -3528,6 +4229,11 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
                 ["Payment terms",c.terms_payment_days?`${c.terms_payment_days} days from invoice`:null],
                 ["Invoice raised",c.terms_invoice_trigger],
                 ["Date signed",fmtDate(c.terms_signed_date)],
+                ["Fee protection",`${feeWindowText(feeWindow(c))} after a CV`],
+                ["Countersigned",("terms_countersigned" in c)&&c.terms_signed?(c.terms_countersigned?"Yes":"Not yet – ask for a signed copy"):null],
+                ["Spec CVs",needsInstruction(c)?"Only covered if they asked you to search":null],
+                ["Accounts email",c.accounts_email||null],
+                ["Billing address",c.billing_address||null],
               ].map(([l,v])=>v?<div key={l}>
                 <div style={{fontSize:11,color:"var(--t3)"}}>{l}</div>
                 <div style={{fontSize:13,color:"var(--t1)",marginTop:1}}>{v}</div>
@@ -4901,6 +5607,7 @@ function JobPipelinePage({job, onBack}){
   const [openCand,setOpenCand]=useState(null);
   const [editCand,setEditCand]=useState(null);
   const [calFor,setCalFor]=useState(null);
+  const [slOpen,setSlOpen]=useState(false);const [slTick,setSlTick]=useState(0);
 
   const load=useCallback(async()=>{
     setLoading(true);
@@ -5133,11 +5840,14 @@ function JobPipelinePage({job, onBack}){
         <div style={{fontSize:12,color:"var(--t2)"}}>{job.companies?.name||"No client"} · {jobSalaryText(job)} · {entries.length} candidate{entries.length!==1?"s":""}</div>
       </div>
       <div style={{display:"flex",gap:8}}>
+         <button className="btn-o" onClick={()=>setSlOpen(true)} title="Send the client a private link with anonymised profiles they can say Interview / Maybe / No to">🔗 Share shortlist</button>
          <button className="btn-o" onClick={()=>openAiTool("match",{jobId:job.id})} title="Score a candidate against this job with AI"><Icon n="target" size={13}/>Match a candidate</button>
          <button className="btn-a" onClick={()=>setAddModal(true)}>+ Add candidates</button>
        </div>
     </div>
 
+    <JobShortlists job={job} tick={slTick}/>
+    {slOpen&&<ShortlistModal job={job} entries={entries} onClose={()=>setSlOpen(false)} onCreated={()=>setSlTick(t=>t+1)}/>}
     {/* Progress bar */}
     <div style={{display:"flex",height:4,borderRadius:10,overflow:"hidden",marginBottom:16,gap:1}}>
       {FUNNEL_STAGES.map(s=>{
@@ -6166,6 +6876,7 @@ function BDPipelinePage(){
 const SUBMITTAL_STATUSES=["Submitted","Shortlisted","Interview Booked","Offer Made","Placed","Rejected"];
 
 function SubmittalsPage(){
+  const [tobCos,setTobCos]=useState([]);
   const [rows,setRows]=useState([]);
   const [loading,setLoading]=useState(true);
   const [modal,setModal]=useState(false);
@@ -6182,9 +6893,10 @@ function SubmittalsPage(){
     const[{data:sub},{data:cands},{data:js}]=await Promise.all([
       db.from("submittals").select("*,candidates(name,role),jobs(title,companies(name))").order("created_at",{ascending:false}),
       allRows(()=>db.from("candidates").select("id,name,role").order("name").order("id")),
-      db.from("jobs").select("id,title,companies(name)").order("title"),
+      db.from("jobs").select("id,title,companies(*)").order("title"),
     ]);
     setRows(sub||[]);setCandidates(cands||[]);setJobs(js||[]);setLoading(false);
+    db.from("companies").select("*").then(({data})=>setTobCos(data||[]));
   },[]);
   useEffect(()=>{load();},[load]);
 
@@ -6228,7 +6940,7 @@ function SubmittalsPage(){
       <tbody>{rows.map(r=><tr key={r.id}>
         <td className="td" style={{fontWeight:500,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.candidates?.name||"—"}</td>
         <td className="td" style={{color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}} title={noteField(r.notes,"Role")||""}>{r.jobs?.title||noteField(r.notes,"Role")||"—"}{!r.job_id&&noteField(r.notes,"Company")&&<span className="g-pill" style={{marginLeft:6,fontSize:8,padding:"1px 6px",background:"rgba(17,17,17,0.06)",color:"var(--t3)"}}>Spec</span>}</td>
-        <td className="td" style={{color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.jobs?.companies?.name||noteField(r.notes,"Company")||"—"}</td>
+        <td className="td" style={{color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.jobs?.companies?.name||noteField(r.notes,"Company")||"—"}{(()=>{const nm=r.jobs?.companies?.name||noteField(r.notes,"Company");if(!nm||!tobCos.length)return null;const co=tobCos.find(c=>sameCompany(c.name,nm));const bad=!co||!co.terms_signed||(!r.job_id&&needsInstruction(co));return bad?<span title={termsIssues(co,{spec:!r.job_id,name:nm}).filter(x=>x.level==="warn").map(x=>x.text).join(" ")} style={{marginLeft:6,fontSize:9,fontWeight:700,padding:"1px 6px",borderRadius:8,background:"rgba(186,117,23,0.14)",color:"#854f0b"}}>{!co||!co.terms_signed?"No ToB":"Check ToB"}</span>:null;})()}</td>
         <td className="td" style={{color:"var(--t3)",whiteSpace:"nowrap"}}>{fmtDate(r.submitted_date)||"—"}</td>
         <td className="td">
           <select value={r.status} onChange={e=>updateStatus(r.id,e.target.value)} style={{fontSize:11,padding:"2px 6px",background:statusColor(r.status),border:"none",borderRadius:6,fontWeight:500}}>
@@ -6253,6 +6965,7 @@ function SubmittalsPage(){
             {jobs.map(j=><option key={j.id} value={j.id}>{j.title} — {j.companies?.name||""}</option>)}
           </select>
         </div>
+        {f.job_id&&<div className="fr"><TermsWarning co={jobs.find(j=>j.id===f.job_id)?.companies||null}/></div>}
         <div className="fr2">
           <div className="fr" style={{margin:0}}><label>Status</label><select value={f.status} onChange={s("status")}>{SUBMITTAL_STATUSES.map(x=><option key={x}>{x}</option>)}</select></div>
           <div className="fr" style={{margin:0}}><label>Submitted Date</label><input type="date" value={f.submitted_date} onChange={s("submitted_date")}/></div>
@@ -6403,7 +7116,7 @@ function PlacementsPage(){
       db.from("placements").select("*").order("created_at",{ascending:false}),
       allRows(()=>db.from("candidates").select("id,name").order("name").order("id")),
       db.from("jobs").select("id,title,companies(name)").order("title"),
-      db.from("companies").select("name,terms_payment_days,terms_rebate"),
+      db.from("companies").select("*"),
     ]);
     setRows(pl||[]);setCandidates(cands||[]);setJobs(js||[]);setCos(co||[]);setLoading(false);
   },[]);
@@ -6431,6 +7144,7 @@ function PlacementsPage(){
     const{error}=editId
       ?await db.from("placements").update(payload).eq("id",editId)
       :await db.from("placements").insert(payload);
+    if(!error&&!editId&&payload.start_date){const r=await createCheckinTasks(payload,cos);if(r.made)setPlNote(`✓ ${r.msg}`);}
     if(error)setErr(error.message);else{setModal(false);setF(blank);setEditId(null);load();}
     setSaving(false);
   };
@@ -6495,14 +7209,24 @@ function PlacementsPage(){
     load();
   };
 
+  const [stmtOpen,setStmtOpen]=useState(false);
+  const [chaseFor,setChaseFor]=useState(null);
+  const [plNote,setPlNote]=useState("");
+  useEffect(()=>{if(!plNote)return;const t=setTimeout(()=>setPlNote(""),6000);return()=>clearTimeout(t);},[plNote]);
   const totalFees=rows.reduce((sum,r)=>sum+(parseFloat(r.fee_amount)||0),0);
   const paidFees=rows.filter(r=>r.payment_received).reduce((sum,r)=>sum+(parseFloat(r.fee_amount)||0),0);
 
   return <div>
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
       <div style={{fontSize:15,fontWeight:500}}>Placements</div>
-      <button className="btn-a" onClick={()=>{setF(blank);setEditId(null);setErr("");setModal(true);}}>+ Record Placement</button>
+      <div style={{display:"flex",gap:8}}>
+        <button className="btn-o" onClick={()=>setStmtOpen(true)} title="Statement of account for a client's unpaid invoices">📄 Statement</button>
+        <button className="btn-a" onClick={()=>{setF(blank);setEditId(null);setErr("");setModal(true);}}>+ Record Placement</button>
+      </div>
     </div>
+    {plNote&&<div style={{fontSize:12,background:"rgba(95,169,43,0.12)",color:"#3b6d11",borderRadius:8,padding:"8px 12px",marginBottom:12}}>{plNote}</div>}
+    {stmtOpen&&<StatementModal rows={rows} onClose={()=>setStmtOpen(false)}/>}
+    {chaseFor&&<ChaserModal p={chaseFor.p} m={chaseFor.m} onClose={()=>setChaseFor(null)}/>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:16}}>
       <div style={{background:"var(--bg)",borderRadius:10,border:"0.5px solid var(--br)",padding:14}}>
         <div style={{fontSize:11,color:"var(--t2)",marginBottom:4}}>TOTAL PLACEMENTS</div>
@@ -6588,6 +7312,8 @@ function PlacementsPage(){
               {r.payment_received?"✓ Paid":"Unpaid"}
             </button>
             <span className="acts">
+              {placementMoney(r,cos).invoice==="overdue"&&<button className="act" onClick={()=>setChaseFor({p:r,m:placementMoney(r,cos)})} title="Chase this overdue invoice">✉</button>}
+              <button className="act" onClick={async()=>{const x=await createCheckinTasks(r,cos);setPlNote((x.made?"✓ ":"")+x.msg);}} title="Add check-in tasks (day before start, week 1, month 1, end of guarantee)"><IconTask/></button>
               <button className="act" onClick={()=>openEdit(r)} title="Edit placement (start date, salary, fee…)"><IconEdit/></button>
               <button className="act danger" onClick={()=>del(r.id,r.candidate_name)} title="Delete placement"><IconTrash/></button>
             </span>
@@ -6675,7 +7401,7 @@ function QuickLog({entityType,entityId,entityName,onLogged}){
     if(type===t){reset();return;}
     setType(t);setErr("");setShowNote(t==="Note");
     if(t==="CV sent"&&!cvJobs){
-      db.from("jobs").select("id,title,companies(name)").in("status",["Open","On hold"]).order("created_at",{ascending:false})
+      db.from("jobs").select("id,title,companies(*)").in("status",["Open","On hold"]).order("created_at",{ascending:false})
         .then(({data})=>setCvJobs(data||[]));
     }
   };
@@ -6723,6 +7449,7 @@ function QuickLog({entityType,entityId,entityName,onLogged}){
             {(cvJobs||[]).map(j=><option key={j.id} value={j.id}>{j.title}{j.companies?.name?` — ${j.companies.name}`:""}</option>)}
           </select>
         :null}
+      {type==="CV sent"&&cvJob&&<TermsWarning co={(cvJobs||[]).find(j=>j.id===cvJob)?.companies||null}/>}
       {showNote
         ?<textarea value={body} onChange={e=>setBody(e.target.value)} rows={3} placeholder={type==="Note"?"Note…":"Optional note — what was said, next step…"} style={{fontSize:12,resize:"vertical"}} autoFocus/>
         :type!=="CV sent"&&<button onClick={()=>setShowNote(true)} style={{alignSelf:"flex-start",background:"none",border:"none",padding:0,cursor:"pointer",fontSize:11,color:"var(--g-deep)",fontWeight:600}}>+ Add a note</button>}
