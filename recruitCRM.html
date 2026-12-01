@@ -185,6 +185,7 @@ body.dark .dark-sidebar{background:linear-gradient(180deg,#0f2211 0%,#0a170c 100
 .toast-wrap{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toast{background:#16301a;color:#fff;border-radius:10px;padding:9px 16px;font-size:13px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,0.22);animation:toastIn .22s ease}
 .toast.err{background:#a32d2d}
+@media (max-width:860px){.inv-grid{grid-template-columns:1fr!important}}
 @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .mob-tabs{display:none}
 @media (max-width:760px){
@@ -2536,6 +2537,201 @@ function CallNotesModal({cand,onClose,onSaved}){
         {res&&<button className="btn-o" onClick={()=>setRes(null)} disabled={!!busy}>← Back to notes</button>}
         {!res?<button className="btn-a" onClick={summarise} disabled={!!busy}>✦ Summarise</button>
              :<button className="btn-a" onClick={save} disabled={!!busy}>Save to record</button>}
+      </div>
+    </div>
+  </div>;
+}
+
+
+// ════════════════════════════════════════════════════════════════════════
+// Invoices built in the CRM: create or re-issue a placement invoice as a PDF
+// in the Gaia Search invoice style, save it to the placement and download it.
+// ════════════════════════════════════════════════════════════════════════
+let _pdfLib=null;
+function loadPdfLib(){
+  if(window.PDFLib)return Promise.resolve(window.PDFLib);
+  if(!_pdfLib)_pdfLib=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js";s.onload=()=>res(window.PDFLib);s.onerror=()=>{_pdfLib=null;rej(new Error("Couldn't load the PDF tool – check your connection and try again."));};document.head.appendChild(s);});
+  return _pdfLib;
+}
+const ukLongDate=iso=>{if(!iso)return "";const d=new Date(String(iso).slice(0,10)+"T12:00:00");return d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});};
+const gbp0=n=>"£"+(Number(n)||0).toLocaleString("en-GB",{maximumFractionDigits:0});
+
+// Invoice number: due date as DDMMYY + a 2-digit sequence (e.g. 30122602), never reused
+function suggestInvoiceNo(dueIso,taken){
+  const [y,m,d]=String(dueIso||todayStr()).slice(0,10).split("-");
+  const base=`${d}${m}${y.slice(2)}`;
+  for(let i=2;i<100;i++){const n=base+String(i).padStart(2,"0");if(!taken.has(n))return n;}
+  return base+"99";
+}
+function defaultPaymentTerms(co,days,dueIso){
+  const trig=String(co?.terms_invoice_trigger||"").toLowerCase();
+  const when=/offer|accept/.test(trig)?"Invoiced on the candidate’s acceptance of the offer":"Invoiced on the candidate’s commencement of employment";
+  const agreed=co?.terms_signed_date?` agreed ${ukLongDate(co.terms_signed_date)}`:"";
+  return `${when} and payable within ${days} days of the date of invoice, in accordance with the Terms of Business${agreed}. Payment due by ${ukDate(dueIso)}.`;
+}
+
+// Draw the invoice (A4, points). Positions mirror the existing Gaia Search invoices.
+async function buildInvoicePdf(v){
+  const {PDFDocument,StandardFonts,rgb}=await loadPdfLib();
+  const doc=await PDFDocument.create();
+  doc.setTitle(`Invoice ${v.number} – ${v.reference}`);doc.setAuthor("Gaia Search Ltd");doc.setCreator("Gaia Search CRM");
+  const pg=doc.addPage([595.2756,841.8898]);
+  const R=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+  const ink=rgb(.133,.133,.133),body=rgb(.333,.333,.333),mute=rgb(.6,.6,.6),green=rgb(.298,.604,.227),line=rgb(.902,.902,.902);
+  const T=(s,x,y,o={})=>{s=String(s??"");const f=o.f||R,size=o.size||7.4,color=o.c||body;
+    if(o.tc){let cx=x;for(const ch of s){pg.drawText(ch,{x:cx,y,size,font:f,color});cx+=f.widthOfTextAtSize(ch,size)+o.tc;}return;}
+    if(o.right)x=x-f.widthOfTextAtSize(s,size);
+    if(o.center)x=x-f.widthOfTextAtSize(s,size)/2;
+    pg.drawText(s,{x,y,size,font:f,color});};
+  const wrap=(s,f,size,first,rest)=>{const words=String(s||"").split(/\s+/).filter(Boolean);const lines=[];let cur="",w=first;
+    for(const wd of words){const t=cur?cur+" "+wd:wd;if(f.widthOfTextAtSize(t,size)>w&&cur){lines.push(cur);cur=wd;w=rest;}else cur=t;}
+    if(cur)lines.push(cur);return lines;};
+  const rrect=(x,y,w,h,r,o)=>pg.drawSvgPath(`M${x+r},0 H${x+w-r} Q${x+w},0 ${x+w},${r} V${h-r} Q${x+w},${h} ${x+w-r},${h} H${x+r} Q${x},${h} ${x},${h-r} V${r} Q${x},0 ${x+r},0 Z`,{x:0,y:y+h,...o});
+
+  // Header
+  try{const png=await fetch("/invoice-logo.png").then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();});const img=await doc.embedPng(png);pg.drawImage(img,{x:48.2,y:764.59,width:108,height:24});}
+  catch(e){T("GAIA SEARCH",48.2,770,{f:B,size:15,c:ink});}
+  T("INVOICE ",45,746.19);T(v.number,45+R.widthOfTextAtSize("INVOICE ",7.4),746.19,{f:B,c:ink});
+  T("GAIA SEARCH LTD",550,778.57,{f:B,size:10.3,c:ink,right:true});
+  [["71-75 Shelton Street",762.19],["London, WC2H 9JQ",750.19],["United Kingdom",738.19],["shaun.silva@gaia-search.com",722.19],["+44 7484 855801",710.19],["Company Reg. No. 15162203",693.19],["VAT Reg. No. 509521401",682.19]].forEach(([s,y])=>T(s,550,y,{right:true}));
+  pg.drawLine({start:{x:45,y:663.89},end:{x:550,y:663.89},thickness:1.2,color:rgb(.353,.604,.235)});
+
+  // Title block
+  T("INVOICE",45,624.19,{f:B,size:29.5,c:ink});
+  T("REFERENCE",45,598.92,{size:6.6,c:mute,tc:.66});T("AMOUNT DUE",176,598.92,{size:6.6,c:mute,tc:.63});
+  T(v.reference,45,585.38,{f:B,size:9.4,c:ink});T(gbp(v.total),176,584.84,{f:B,size:10,c:green});
+  T("ISSUE DATE",45,564.92,{size:6.6,c:mute,tc:.64});T("DUE DATE",176,564.92,{size:6.6,c:mute,tc:.52});
+  T(ukDate(v.issue),45,552.11,{f:B,size:8.6,c:ink});T(ukDate(v.due),176,552.11,{f:B,size:8.6,c:ink});
+
+  // Bill to
+  rrect(379,535.89,171,110,4,{color:rgb(.957,.973,.941),borderColor:rgb(.875,.918,.835),borderWidth:.6});
+  T("BILL TO",390,628.92,{f:B,size:6.6,c:green,tc:.89});
+  const bill=String(v.billTo||"").split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,7);
+  if(bill[0])T(bill[0],390,612.29,{f:B,size:8.4,c:ink});
+  const step=bill.length>6?9.6:11.7;bill.slice(1).forEach((s,i)=>T(s,390,597.19-i*step));
+
+  // Line items
+  [["DESCRIPTION",50,.79],["QTY",353,.72],["UNIT COST",418,.8],["AMOUNT",511,.81]].forEach(([s,x,tc])=>T(s,x,503.92,{f:B,size:6.6,tc}));
+  pg.drawLine({start:{x:45,y:493.89},end:{x:550,y:493.89},thickness:.8,color:ink});
+  T(v.descTitle,50,472.11,{f:B,size:8.6,c:ink});
+  if(v.descSub)T(v.descSub,50,461.19);
+  T("1.0",364,472.11,{size:8.6,c:ink,center:true});T(gbp(v.net),462,472.11,{size:8.6,c:ink,right:true});T(gbp(v.net),545,472.11,{size:8.6,c:ink,right:true});
+  pg.drawLine({start:{x:45,y:456.89},end:{x:550,y:456.89},thickness:.6,color:line});
+  T("Fee",352,436.11,{size:8.6});T(gbp(v.net),545,436.11,{size:8.6,c:ink,right:true});
+  pg.drawLine({start:{x:346,y:428.89},end:{x:550,y:428.89},thickness:.6,color:line});
+  T("Subtotal (net)",352,411.11,{f:B,size:8.6,c:ink});T(gbp(v.net),545,411.11,{f:B,size:8.6,c:ink,right:true});
+  T(`VAT @ ${v.vatRate}%`,352,390.11,{size:8.6});T(gbp(v.vat),545,390.11,{size:8.6,right:true});
+  rrect(346,343.89,204,34,3,{color:rgb(.953,.965,.937)});
+  T("Total Due",352,356.75,{f:B,size:11.2,c:ink});T(gbp(v.total),545,356.75,{f:B,size:11.2,c:green,right:true});
+
+  // Payment terms (wrapped)
+  const lab="Payment terms: ";T(lab,45,320.19,{f:B,c:ink});
+  const tl=wrap(v.terms,R,7.4,505-B.widthOfTextAtSize(lab,7.4),505);
+  tl.slice(0,4).forEach((s,i)=>T(s,i===0?45+B.widthOfTextAtSize(lab,7.4):45,320.19-i*11));
+  const py=Math.min(292.89,320.19-Math.max(1,tl.length)*11-6);
+  pg.drawLine({start:{x:45,y:py},end:{x:550,y:py},thickness:.6,color:line});
+
+  // Payment methods
+  const top=py-20.78;T("PAYMENT METHODS",45,top,{f:B,size:8.6,c:ink,tc:.83});
+  const k=(s,x,y)=>T(s,x,y,{size:7.9,c:mute}),vb=(s,x,y)=>T(s,x,y,{f:B,size:7.9,c:ink}),vr=(s,x,y)=>T(s,x,y,{size:7.9});
+  const y0=top-22.37;
+  k("Bank Name",45,y0);vb("Tide Bank",45,y0-13);k("Bank Address",45,y0-26);vr("4th Floor, The Featherstone Building,",45,y0-39);vr("66 City Road, London, EC1Y 2AL, United Kingdom",45,y0-52);
+  k("Account Name",271,y0);vb("Gaia Search Ltd",271,y0-13);k("Account Number",271,y0-26);vb("22212125",271,y0-39);k("Sort Code",271,y0-52);vb("04-06-05",271,y0-65);
+  if(v.poRef){k("Payment Reference",430,y0);vb(v.poRef,430,y0-13);}
+  pg.drawLine({start:{x:45,y:156.89},end:{x:550,y:156.89},thickness:.6,color:line});
+  T(`VAT charged at ${v.vatRate}% · VAT Reg. No. 509521401`,45,137.65,{size:6.9,c:mute});T("Page 1 of 1",550,137.65,{size:6.9,c:mute,right:true});
+  return await doc.save();
+}
+
+function InvoiceModal({p,cos,rows,onClose,onSaved}){
+  const co=(cos||[]).find(c=>sameCompany(c.name,p.company_name))||null;
+  const payDays=parseInt(co?.terms_payment_days,10)||30;
+  const issue0=p.invoice_date||p.start_date||todayStr();
+  const taken=new Set((rows||[]).filter(r=>r.id!==p.id).map(r=>String(r.invoice_number||"")).filter(Boolean));
+  const sal=parseFloat(p.salary)||0,pct=parseFloat(p.fee_percentage)||0;
+  const [f,setF]=useState(()=>{
+    const due=addDays(issue0,payDays);
+    let bill=co?.billing_address||"";
+    if(!bill){try{bill=localStorage.getItem("gs_stmt_addr_"+coTokens(p.company_name).join("_"))||"";}catch(e){}}
+    if(!bill)bill=p.company_name||"";
+    return {number:p.invoice_number||suggestInvoiceNo(due,taken),issue:issue0,days:payDays,billTo:bill,
+      reference:p.candidate_name||"",descTitle:`${p.candidate_name||""}${p.job_title?` – ${p.job_title}`:""}`,
+      descSub:pct&&sal?`Introduction fee – ${pct}% of annual base salary of ${gbp0(sal)}${p.start_date?` · Start date ${ukDate(p.start_date)}`:""}`:`Introduction fee${p.start_date?` · Start date ${ukDate(p.start_date)}`:""}`,
+      net:String(parseFloat(p.fee_amount)||Math.round(sal*pct)/100||""),vatRate:"20",terms:"",termsTouched:false,poRef:"",saveAddr:true};
+  });
+  const due=addDays(f.issue,parseInt(f.days,10)||0);
+  const net=Math.round((parseFloat(String(f.net).replace(/[£,\s]/g,""))||0)*100)/100;
+  const vat=Math.round(net*(parseFloat(f.vatRate)||0))/100;const total=Math.round((net+vat)*100)/100;
+  const terms=f.termsTouched?f.terms:defaultPaymentTerms(co,parseInt(f.days,10)||0,due);
+  const [url,setUrl]=useState("");const [bytes,setBytes]=useState(null);const [busy,setBusy]=useState("");const [err,setErr]=useState("");
+  const s=k=>e=>setF(x=>({...x,[k]:e.target.value}));
+  const vals={...f,net,vat,total,due,terms,vatRate:parseFloat(f.vatRate)||0};
+  // Live preview (debounced)
+  useEffect(()=>{let gone=false;const t=setTimeout(async()=>{try{const b=await buildInvoicePdf(vals);if(gone)return;setBytes(b);setUrl(u=>{if(u)URL.revokeObjectURL(u);return URL.createObjectURL(new Blob([b],{type:"application/pdf"}));});setErr("");}catch(e){if(!gone)setErr(e.message);}},450);return()=>{gone=true;clearTimeout(t);};},
+    [f.number,f.issue,f.days,f.billTo,f.reference,f.descTitle,f.descSub,f.net,f.vatRate,terms,f.poRef]);
+  const fileName=`Invoice ${f.number} - ${(f.billTo||"").split("\n")[0].trim()||p.company_name} (${p.candidate_name}).pdf`.replace(/[\\/:*?"<>|]/g,"-");
+  const reissue=!!p.invoice_path;
+  const save=async()=>{
+    if(!f.number.trim())return setErr("Add an invoice number.");
+    if(taken.has(f.number.trim()))return setErr(`Invoice ${f.number} is already used on another placement.`);
+    if(!net)return setErr("Add the fee amount.");
+    if(!bytes)return setErr("Still preparing the PDF – try again in a second.");
+    setBusy("Saving…");setErr("");
+    const path=`placements/${p.id}_${Date.now()}.pdf`;
+    const{error:upErr}=await db.storage.from("invoices").upload(path,new Blob([bytes],{type:"application/pdf"}),{contentType:"application/pdf"});
+    if(upErr){setBusy("");return setErr("Upload failed: "+upErr.message);}
+    const upd={invoice_path:path,invoice_filename:fileName,invoice_number:f.number.trim(),invoice_date:f.issue};
+    if(Math.abs(net-(parseFloat(p.fee_amount)||0))>0.009)upd.fee_amount=net;
+    const{error}=await db.from("placements").update(upd).eq("id",p.id);
+    if(error){setBusy("");return setErr("Saved the PDF but couldn't update the placement: "+error.message);}
+    if(f.saveAddr&&co&&f.billTo.trim()&&f.billTo.trim()!==(co.billing_address||"").trim()){
+      const{error:e2}=await db.from("companies").update({billing_address:f.billTo.trim()}).eq("id",co.id);
+      if(e2){try{localStorage.setItem("gs_stmt_addr_"+coTokens(p.company_name).join("_"),f.billTo.trim());}catch(e){}}
+    }
+    await db.from("activity_log").insert({entity_type:"candidate",entity_id:p.candidate_id||null,entity_name:p.candidate_name||"",activity_type:"Note",subject:`${reissue?"Invoice re-issued":"Invoice created"}: ${f.number} – ${gbp(total)} inc. VAT (${(f.billTo||"").split("\n")[0]})`,body:null});
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+    setBusy("");toast(reissue?`✓ Invoice ${f.number} re-issued and downloaded`:`✓ Invoice ${f.number} saved and downloaded`);
+    onSaved&&onSaved();onClose();
+  };
+  const row={display:"grid",gridTemplateColumns:"1fr 1fr",gap:8};
+  return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}>
+    <div className="modal" style={{maxWidth:1020,width:"96vw"}}>
+      <h3>{reissue?"Re-issue invoice":"Create invoice"} – {p.candidate_name} · {p.company_name}</h3>
+      <div style={{display:"grid",gridTemplateColumns:"minmax(0,380px) minmax(0,1fr)",gap:16}} className="inv-grid">
+        <div style={{maxHeight:"68vh",overflowY:"auto",paddingRight:4}}>
+          <div style={row}>
+            <div className="fr"><label>Invoice number</label><input value={f.number} onChange={s("number")}/></div>
+            <div className="fr"><label>Reference</label><input value={f.reference} onChange={s("reference")}/></div>
+          </div>
+          <div style={row}>
+            <div className="fr"><label>Issue date</label><input type="date" value={f.issue} onChange={s("issue")}/></div>
+            <div className="fr"><label>Payment terms (days)</label><input type="number" min="0" value={f.days} onChange={s("days")}/></div>
+          </div>
+          <div style={{fontSize:11,color:"var(--t3)",margin:"-4px 0 8px"}}>Due {ukDate(due)}{co?.terms_payment_days?" · from the client's terms":" · default 30 days (set it on the company)"}</div>
+          <div className="fr"><label>Bill to (first line is the company name)</label><textarea value={f.billTo} onChange={s("billTo")} rows={5} style={{fontSize:12}}/></div>
+          {co&&<label style={{display:"flex",alignItems:"center",gap:6,fontSize:11,margin:"-4px 0 10px",cursor:"pointer"}}><input type="checkbox" checked={f.saveAddr} onChange={e=>setF(x=>({...x,saveAddr:e.target.checked}))} style={{width:"auto"}}/>Save as {co.name}'s billing address</label>}
+          <div className="fr"><label>Description</label><input value={f.descTitle} onChange={s("descTitle")} style={{fontSize:12}}/></div>
+          <div className="fr"><input value={f.descSub} onChange={s("descSub")} style={{fontSize:12}}/></div>
+          <div style={row}>
+            <div className="fr"><label>Fee (net, £)</label><input value={f.net} onChange={s("net")}/></div>
+            <div className="fr"><label>VAT %</label><input value={f.vatRate} onChange={s("vatRate")}/></div>
+          </div>
+          <div style={{background:"var(--bg2)",borderRadius:8,padding:"6px 10px",fontSize:12,marginBottom:10,display:"flex",justifyContent:"space-between"}}><span>VAT {gbp(vat)}</span><b>Total {gbp(total)}</b></div>
+          <div className="fr"><label>Payment terms wording</label><textarea value={terms} onChange={e=>setF(x=>({...x,terms:e.target.value,termsTouched:true}))} rows={4} style={{fontSize:12}}/>
+            {f.termsTouched&&<button className="btn-o" style={{fontSize:10,padding:"2px 8px",marginTop:4}} onClick={()=>setF(x=>({...x,termsTouched:false}))}>Reset wording</button>}</div>
+          <div className="fr"><label>Client PO / payment reference (optional)</label><input value={f.poRef} onChange={s("poRef")} placeholder="e.g. PO 45821"/></div>
+        </div>
+        <div style={{minHeight:"68vh",background:"var(--bg2)",borderRadius:10,overflow:"hidden",display:"flex"}}>
+          {url?<iframe title="Invoice preview" src={url+"#toolbar=0&view=FitH"} style={{flex:1,border:"none",minHeight:"68vh",background:"#fff"}}/>
+              :<div style={{margin:"auto",fontSize:12,color:"var(--t3)"}}><span className="spin"></span> Preparing preview…</div>}
+        </div>
+      </div>
+      {reissue&&<div style={{fontSize:11,color:"var(--t2)",marginTop:8}}>The new PDF replaces the current one on this placement. The old file stays in storage.</div>}
+      {busy&&<div style={{fontSize:12,color:"var(--t2)",marginTop:8}}><span className="spin"></span> {busy}</div>}
+      <Err msg={err}/>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}>
+        <button className="btn-o" onClick={onClose} disabled={!!busy}>Cancel</button>
+        <button className="btn-a" onClick={save} disabled={!!busy||!bytes}>{reissue?"Re-issue & download":"Save & download"}</button>
       </div>
     </div>
   </div>;
@@ -7271,6 +7467,7 @@ function PlacementsPage(){
   const [invBusy,setInvBusy]=useState(null); // id of row currently uploading
   const [invErr,setInvErr]=useState("");
   const [invNoFor,setInvNoFor]=useState(null); // row whose invoice number is being edited
+  const [makeInv,setMakeInv]=useState(null);   // placement row in the invoice builder
   const [invNo,setInvNo]=useState("");
   const pickInvoice=r=>{setInvFor(r);setInvErr("");invRef.current&&invRef.current.click();};
   const uploadInvoice=async e=>{
@@ -7335,6 +7532,7 @@ function PlacementsPage(){
     </div>
     {plNote&&<div style={{fontSize:12,background:"rgba(95,169,43,0.12)",color:"#3b6d11",borderRadius:8,padding:"8px 12px",marginBottom:12}}>{plNote}</div>}
     {stmtOpen&&<StatementModal rows={rows} onClose={()=>setStmtOpen(false)}/>}
+    {makeInv&&<InvoiceModal p={makeInv} cos={cos} rows={rows} onClose={()=>setMakeInv(null)} onSaved={load}/>}
     {chaseFor&&<ChaserModal p={chaseFor.p} m={chaseFor.m} onClose={()=>setChaseFor(null)}/>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:12,marginBottom:16}}>
       <div style={{background:"var(--bg)",borderRadius:10,border:"0.5px solid var(--br)",padding:14}}>
@@ -7405,10 +7603,14 @@ function PlacementsPage(){
             :r.invoice_path
               ?<div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap"}}>
                 <button onClick={()=>viewInvoice(r)} title={r.invoice_filename||"Invoice"} style={{background:"rgba(95,169,43,0.16)",color:"#3b6d11",border:"none",borderRadius:6,padding:"2px 8px",fontSize:11,cursor:"pointer",maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>📄 View invoice</button>
-                <button onClick={()=>pickInvoice(r)} title="Replace invoice" style={{background:"none",border:"0.5px solid var(--brm)",borderRadius:6,padding:"2px 6px",fontSize:10,cursor:"pointer",color:"var(--t2)"}}>Replace</button>
+                <button onClick={()=>setMakeInv(r)} title="Re-issue this invoice (new address, entity, fee or dates)" style={{background:"none",border:"0.5px solid var(--brm)",borderRadius:6,padding:"2px 6px",fontSize:10,cursor:"pointer",color:"var(--t2)"}}>Re-issue</button>
+                <button onClick={()=>pickInvoice(r)} title="Replace with a file from your computer" style={{background:"none",border:"0.5px solid var(--brm)",borderRadius:6,padding:"2px 6px",fontSize:10,cursor:"pointer",color:"var(--t2)"}}>Replace</button>
                 <button onClick={()=>removeInvoice(r)} title="Remove invoice" style={{background:"none",border:"none",color:"var(--t3)",cursor:"pointer",fontSize:11,padding:"0 2px"}}>✕</button>
               </div>
-              :<button onClick={()=>pickInvoice(r)} style={{background:"none",border:"1px dashed var(--brm)",borderRadius:6,padding:"2px 8px",fontSize:11,cursor:"pointer",color:"var(--t2)"}}>⬆ Upload invoice</button>}
+              :<div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+                <button onClick={()=>setMakeInv(r)} style={{background:"var(--g-green,#5fa92b)",border:"none",borderRadius:6,padding:"3px 9px",fontSize:11,fontWeight:600,cursor:"pointer",color:"#fff"}}>🧾 Create invoice</button>
+                <button onClick={()=>pickInvoice(r)} title="Upload an invoice you made elsewhere" style={{background:"none",border:"1px dashed var(--brm)",borderRadius:6,padding:"2px 8px",fontSize:11,cursor:"pointer",color:"var(--t2)"}}>⬆ Upload</button>
+              </div>}
           {(()=>{const m=placementMoney(r,cos);
             if(m.invoice==="overdue")return <div style={{fontSize:11,color:"#c0392b",fontWeight:600,marginTop:4}}>⚠️ {m.daysLate}d overdue</div>;
             if(m.invoice==="due_soon"||m.invoice==="invoiced")return <div style={{fontSize:11,color:m.invoice==="due_soon"?"#ba7517":"var(--t3)",marginTop:4}} title={`${m.payDays}-day terms${m.payDaysDefault?" (default — set on the company)":""}`}>Due {niceDate(m.dueDate)}</div>;
