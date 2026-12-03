@@ -8324,13 +8324,16 @@ function AuthedApp(){
     {navOpen&&<div className="nav-backdrop" onClick={()=>setNavOpen(false)}/>}
     <div className="app-shell" style={{display:"flex",width:"100%",flex:1,minHeight:"100vh",overflow:"hidden",fontSize:13}}>
       <div className={"dark-sidebar app-sidebar"+(navOpen?" open":"")} style={{width:200,background:SIDEBAR,display:"flex",flexDirection:"column",flexShrink:0}}>
-        <div style={{padding:"18px 16px 14px",borderBottom:"0.5px solid rgba(255,255,255,0.07)"}}>
+        <div style={{height:52,boxSizing:"border-box",padding:"0 18px",display:"flex",alignItems:"center",borderBottom:"0.5px solid rgba(255,255,255,0.07)",flexShrink:0}}>
+          {/* Logo lockup: "RECRUITMENT CRM" sits under the wordmark, starting at the G and spread to the same width; header height matches the top bar so the dividers line up */}
           <div onClick={()=>{setPage("dashboard");setActiveJob(null);setNavOpen(false);}} title="Go to Dashboard"
-            style={{cursor:"pointer",display:"block"}}>
-            <img src="/logo-light.png" alt="Gaia Search" style={{width:164,height:"auto",display:"block"}}
+            style={{cursor:"pointer",display:"block",width:156}}>
+            <img src="/logo-light.png" alt="Gaia Search" style={{width:156,height:"auto",display:"block"}}
               onError={e=>{e.currentTarget.style.display="none";e.currentTarget.nextSibling.style.display="block";}}/>
             <span style={{display:"none",fontFamily:"var(--g-face)",fontSize:15,fontWeight:700,letterSpacing:"3px",color:"#f4f1e6"}}>GAIA SEARCH</span>
-            <div style={{fontFamily:"var(--g-face)",fontSize:9,fontWeight:700,letterSpacing:"2.2px",color:"rgba(160,208,69,0.75)",marginTop:7,paddingLeft:38}}>RECRUITMENT CRM</div>
+            <div aria-label="Recruitment CRM" style={{display:"flex",justifyContent:"space-between",marginLeft:29,marginTop:5,fontFamily:"var(--g-face)",fontSize:8,fontWeight:600,lineHeight:1,color:"rgba(160,208,69,0.8)"}}>
+              {[..."RECRUITMENT CRM"].map((ch,i)=><span key={i} aria-hidden="true">{ch===" "?"\u00a0":ch}</span>)}
+            </div>
           </div>
         </div>
         <div style={{flex:1,overflowY:"auto",padding:"8px 0"}}>
