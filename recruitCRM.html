@@ -85,6 +85,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0
 .auto-btn{background:var(--acc);color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--g-face)}
 .auto-btn.ghost{background:transparent;color:var(--t2);border:0.5px solid var(--brm)}
 .reach{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.reach .reach-btn{padding:7px 11px}
 button.reach-btn{cursor:pointer}
 .reach-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:0.5px solid var(--brm);font-size:12px;font-weight:600;color:var(--t1);text-decoration:none;font-family:var(--g-face);background:var(--bg)}
 .reach-btn:hover{background:var(--bg2)}
@@ -197,12 +198,74 @@ body.dark .dark-sidebar{background:linear-gradient(180deg,#0f2211 0%,#0a170c 100
   .list-tools input{width:100%}
   .meet-hour.odd{display:none}
 }
+
+/* ── Polish pass (Dec 2026) ── */
+:root{--bg3:#f3f3ee;--r:12px}
+body{background:#f3f3ee}
+.app-title{font-size:19px!important;font-weight:800!important;letter-spacing:-0.4px!important}
+.app-content{padding:24px!important}
+.g-canvas{border-radius:var(--r);padding:22px 24px;margin-bottom:18px;box-shadow:0 1px 2px rgba(17,17,17,0.04)}
+.dash-grid{gap:18px}
+.modal{border-radius:var(--r);background:var(--bg)}
+.btn-a,.btn-o,.reach-btn,.icon-btn{border-radius:9px}
+.tbl-scroll{border-radius:var(--r)}
+.today-tiles,.dash-grid .today-tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px}
+.today-tile,.dash-grid .today-tile{flex-direction:column;align-items:flex-start!important;gap:5px;padding:12px 14px;border-radius:10px;background:var(--bg2);border:0.5px solid transparent}
+.today-tile:hover{border-color:var(--br);background:var(--bg2)}
+.tile-lab{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--g-mute);line-height:1.25;text-align:left}
+.tile-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;display:inline-block}
+.overdue-fold{background:transparent;border-top:0.5px solid var(--br);border-radius:0;padding:12px 2px 0;margin-top:14px;gap:14px}
+.od-link{background:none;border:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--g-deep);cursor:pointer}
+.od-link.mute{color:var(--g-mute);font-weight:500}
+.od-link.mute:hover{color:var(--t1)}
+.od-link:disabled{opacity:.5;cursor:default}
+.meet-row{display:flex;align-items:baseline;gap:10px;padding:6px 8px;border-radius:8px;margin:0 -8px}
+.meet-row.past{opacity:.45}
+.meet-row.next{background:rgba(95,169,43,0.10)}
+.meet-tag{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--g-deep);background:rgba(95,169,43,0.18);border-radius:10px;padding:1px 7px;flex-shrink:0}
+.act-item{display:flex;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg2)}
+.act-item.card{background:var(--bg);border:0.5px solid var(--br);padding:12px 14px}
+.act-badge{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.act-title{font-size:12.5px;font-weight:600;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.act-meta{font-size:11px;color:var(--t3);margin-top:1px}
+.act-meta a{color:var(--g-deep);font-weight:600;text-decoration:none}
+.act-meta a:hover{text-decoration:underline}
+.act-body{font-size:12px;color:var(--t2);line-height:1.5;margin-top:5px;white-space:pre-wrap;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--t2);background:var(--bg2);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.chip b{color:var(--t1);font-weight:600}
+.more-wrap{position:relative}
+.more-pop{position:absolute;right:0;top:calc(100% + 6px);background:var(--bg);border:0.5px solid var(--brm);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.14);padding:5px;z-index:30;min-width:200px;display:flex;flex-direction:column}
+.more-pop a,.more-pop button{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;background:none;border:none;font:inherit;font-size:12.5px;color:var(--t1);text-decoration:none;cursor:pointer;text-align:left}
+.more-pop a:hover,.more-pop button:hover{background:var(--bg2)}
+.file-row{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 10px;border:0.5px solid var(--br);border-radius:10px;background:var(--bg);transition:background .12s}
+.file-row:hover{background:var(--bg2)}
+.file-ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px;font-weight:800;letter-spacing:.4px}
+.file-ic.pdf{background:rgba(192,57,43,0.10);color:#b03a2e}
+.file-ic.doc{background:rgba(55,138,221,0.12);color:#185fa5}
+.file-ic.other{background:rgba(95,169,43,0.14);color:var(--g-deep)}
+.file-btn{background:transparent;border:0.5px solid var(--brm);border-radius:7px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;color:var(--t1);font-family:inherit}
+.file-btn:hover{background:var(--bg3)}
+.file-x{background:none;border:none;color:var(--t3);cursor:pointer;font-size:13px;padding:3px 6px;border-radius:6px}
+.file-x:hover{color:#a32d2d;background:rgba(192,57,43,0.08)}
+.sec-add{background:transparent;border:0.5px solid var(--brm);border-radius:7px;padding:3px 9px;font-size:11px;cursor:pointer;color:var(--t2);font-family:inherit}
+body.dark{background:#0d1510;--bg:#151f18;--bg2:#1c2920;--bg3:#0d1510;--t1:#e6ede3;--t2:#a3b5a2;--t3:#6d806d;--br:rgba(255,255,255,0.07);--brm:rgba(255,255,255,0.14);--g-rule:rgba(230,237,227,0.14);--g-mute:rgba(230,237,227,0.55)}
+body.dark .av{background:rgba(160,208,69,0.16)!important;color:#cfe6b8!important}
+body.dark .more-pop{box-shadow:0 10px 30px rgba(0,0,0,0.5)}
+body.dark .file-ic.pdf{background:rgba(224,108,94,0.16);color:#f0a093}
+body.dark .file-ic.doc{background:rgba(110,170,240,0.16);color:#9cc6f5}
+body.dark .g-canvas{box-shadow:none}
+@media (max-width:760px){
+  .today-tiles,.dash-grid .today-tiles{grid-template-columns:1fr 1fr!important}
+  .app-content{padding:12px 12px 86px!important}
+  .app-title{font-size:16px!important}
+}
 </style>
 </head>
 <body>
 
 <div class="banner" id="apiBanner">
-  <span class="banner-label">AI features need an Anthropic API key:</span>
+  <span class="banner-label">AI features need an Anthropic API key (you can change it later in Settings → AI key):</span>
   <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." style="max-width:260px"/>
   <button onclick="saveKey()">Save</button>
   <span id="keyStatus"></span>
@@ -254,12 +317,12 @@ const PILL_MAP = {
   "Open":{bg:"rgba(95,169,43,0.16)",fg:"#3b6d11"},"Filled":{bg:"#e1f5ee",fg:"#0f6e56"},
   "On hold":{bg:"rgba(186,117,23,0.14)",fg:"#854f0b"},"Cold":{bg:"#f1efe8",fg:"#5f5e5a"},
   "Client":{bg:"#e1f5ee",fg:"#0f6e56"},"Closed":{bg:"rgba(226,75,74,0.12)",fg:"#a32d2d"},
+  "Applied":{bg:"rgba(55,138,221,0.12)",fg:"#185fa5"},"Screening":{bg:"rgba(186,117,23,0.14)",fg:"#854f0b"},"2nd Interview":{bg:"rgba(212,83,126,0.12)",fg:"#993556"},
 };
 
 const AV_COLORS = [
-  {bg:"rgba(91,101,119,0.10)",fg:"#5b6577"},{bg:"rgba(95,169,43,0.16)",fg:"#3b6d11"},{bg:"rgba(212,83,126,0.12)",fg:"#993556"},
-  {bg:"rgba(55,138,221,0.14)",fg:"#185fa5"},{bg:"#faece7",fg:"#993c1d"},{bg:"#e1f5ee",fg:"#0f6e56"},
-  {bg:"rgba(186,117,23,0.14)",fg:"#854f0b"},{bg:"rgba(127,119,221,0.14)",fg:"#534ab7"},
+  {bg:"rgba(95,169,43,0.16)",fg:"#2e6b1f"},{bg:"rgba(46,122,44,0.12)",fg:"#1f5a1d"},{bg:"rgba(160,208,69,0.24)",fg:"#4a6b12"},
+  {bg:"rgba(26,61,30,0.09)",fg:"#1a3d1e"},{bg:"rgba(120,150,90,0.16)",fg:"#4b5e36"},{bg:"rgba(184,208,150,0.38)",fg:"#3f5a2a"},
 ];
 
 function getColor(name){let h=0;for(let c of(name||""))h=(h*31+c.charCodeAt(0))%AV_COLORS.length;return AV_COLORS[h];}
@@ -267,7 +330,7 @@ function ini(name){return(name||"?").split(" ").map(w=>w[0]).join("").slice(0,2)
 function getKey(){return window._apiKey||localStorage.getItem("rcrm_key")||"";}
 
 function Pill({label}){const s=PILL_MAP[label]||{bg:"#f1efe8",fg:"#5f5e5a"};return <span style={{display:"inline-flex",alignItems:"center",padding:"2px 9px",borderRadius:10,fontSize:11,fontWeight:600,background:s.bg,color:s.fg,whiteSpace:"nowrap"}}><span className="pill-dot" style={{background:s.fg}}/>{label}</span>;}
-function Av({name,size=30}){const{bg,fg}=getColor(name);return <div style={{width:size,height:size,borderRadius:"50%",background:bg,color:fg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size<36?11:14,fontWeight:500,flexShrink:0}}>{ini(name)}</div>;}
+function Av({name,size=30}){const{bg,fg}=getColor(name);return <div className="av" style={{width:size,height:size,borderRadius:"50%",background:bg,color:fg,display:"flex",alignItems:"center",justifyContent:"center",fontSize:size<36?11:15,fontWeight:700,flexShrink:0}}>{ini(name)}</div>;}
 // Company logo: manual override first, then the site favicon, falling back to
 // initials. Clearbit's logo API shut down in Dec 2025 and the replacements need
 // an API key, which would have to be exposed in this client-side file.
@@ -560,24 +623,18 @@ function TodayMeetings(){
   const t=x=>String(x||"").slice(11,16);
   const mins=x=>{const m=String(x||"").match(/T(\d{2}):(\d{2})/);return m?parseInt(m[1],10)*60+parseInt(m[2],10):null;};
   const spans=ev.map(e=>{const a=mins(e.start);let b=mins(e.end);if(a==null)return null;if(b==null||b<=a)b=a+30;return {e,a,b};}).filter(Boolean);
-  const startH=Math.min(8,...spans.map(x=>Math.floor(x.a/60)));
-  const endH=Math.max(18,...spans.map(x=>Math.ceil(x.b/60)));
-  const range=(endH-startH)*60;const pos=m=>`${Math.max(0,Math.min(100,(m-startH*60)/range*100))}%`;
   const now=new Date();const nowM=now.getHours()*60+now.getMinutes();
-  const hours=[];for(let h=startH;h<endH;h++)hours.push(h);
-  return <div style={{marginTop:14}}>
-    <div style={{fontSize:11,fontWeight:600,color:"var(--g-mute)",textTransform:"uppercase",letterSpacing:"0.8px",marginBottom:6}}>Today's meetings</div>
-    <div className="meet-line" aria-hidden="true">
-      {hours.map((h,i)=><div key={h} className={"meet-hour"+(i%2?" odd":"")} style={{left:pos(h*60)}}>{h}</div>)}
-      {spans.map(({e,a,b},i)=><a key={i} className={"meet-block"+(b<nowM?" past":"")} href={e.webLink} target="_blank" rel="noreferrer" title={`${t(e.start)} ${e.subject}`}
-        style={{left:pos(a),width:`calc(${Math.max(7,(b-a)/range*100)}% - 2px)`}}>{e.subject}</a>)}
-      {nowM>startH*60&&nowM<endH*60&&<div className="meet-now" style={{left:pos(nowM)}} title="Now"/>}
-    </div>
-    {ev.map((e,i)=><div key={i} className="today-task" style={{alignItems:"baseline"}}>
-      <span className="g-num" style={{fontSize:13,width:44,flexShrink:0,color:"var(--g-deep)"}}>{t(e.start)}</span>
-      <a href={e.webLink} target="_blank" rel="noreferrer" style={{flex:1,minWidth:0,fontSize:13,color:"var(--g-ink)",fontWeight:500,textDecoration:"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.subject}</a>
-      {e.joinUrl&&<a href={e.joinUrl} target="_blank" rel="noreferrer" style={{fontSize:11,fontWeight:600,color:"var(--g-deep)"}}>Join</a>}
-    </div>)}
+  const endOf=x=>x.b;
+  const nextIx=spans.findIndex(x=>endOf(x)>=nowM);
+  return <div style={{marginTop:16}}>
+    <div className="g-eyebrow" style={{marginBottom:6}}>Today's meetings</div>
+    {spans.map(({e,a,b},i)=>{const past=b<nowM,isNext=i===nextIx,on=a<=nowM&&b>=nowM;
+      return <div key={i} className={"meet-row"+(past?" past":"")+(isNext?" next":"")}>
+        <span className="g-num" style={{fontSize:13,width:44,flexShrink:0,color:"var(--g-deep)"}}>{t(e.start)}</span>
+        <a href={e.webLink} target="_blank" rel="noreferrer" title={e.subject} style={{flex:1,minWidth:0,fontSize:13,color:"var(--g-ink)",fontWeight:500,textDecoration:"none",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.subject}</a>
+        {isNext&&<span className="meet-tag">{on?"Now":"Next"}</span>}
+        {e.joinUrl&&!past&&<a href={e.joinUrl} target="_blank" rel="noreferrer" style={{fontSize:11,fontWeight:600,color:"var(--g-deep)"}}>Join</a>}
+      </div>;})}
   </div>;
 }
 
@@ -611,6 +668,7 @@ const ICON_PATHS={
   plus:"M12 5v14M5 12h14",
   pound:"M18 7a4 4 0 0 0-8 0v5H6M6 20h12M10 12v8",
   chevron:"M9 18l6-6-6-6",
+  key:"M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.78-7.78zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4",
   chat:"M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z",
 };
 function Icon({n,size=16,stroke=1.6,style}){
@@ -635,15 +693,52 @@ function StreamText({text,loading}){
   </div>;
 }
 
+function friendlyAiError(msg,status){
+  const m=String(msg||"").toLowerCase();
+  if(status===401||/x-api-key|api key|authentication/.test(m))return "Your AI key isn't working. Update it in Settings → AI key.";
+  if(/credit balance|billing|insufficient/.test(m))return "Your AI credit has run out. Top it up at platform.claude.com → Billing.";
+  if(status===429||/rate limit/.test(m))return "Too many AI requests at once. Wait a minute and try again.";
+  if(status===529||status>=500||/overloaded/.test(m))return "Claude is busy right now. Try again in a minute.";
+  return msg||"The AI request didn't work. Please try again.";
+}
+function AiKeyPage(){
+  const [has,setHas]=useState(!!getKey());const [v,setV]=useState("");const [msg,setMsg]=useState("");const [busy,setBusy]=useState(false);
+  const save=async()=>{
+    const k=v.trim();if(!k)return;setBusy(true);setMsg("");
+    try{
+      const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":k,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:1,messages:[{role:"user",content:"hi"}]})});
+      if(!r.ok){const e=await r.json().catch(()=>({}));setBusy(false);return setMsg(friendlyAiError(e.error?.message||"",r.status).replace(" Update it in Settings → AI key."," Check you copied the whole key."));}
+    }catch(e){}
+    window._apiKey=k;try{localStorage.setItem("rcrm_key",k);}catch(e){}
+    const b=document.getElementById("apiBanner");if(b)b.style.display="none";
+    setHas(true);setV("");setBusy(false);setMsg("ok");
+  };
+  const remove=()=>{if(!confirm("Remove the saved AI key from this browser?"))return;window._apiKey="";try{localStorage.removeItem("rcrm_key");}catch(e){}setHas(false);setMsg("");};
+  return <div className="g-canvas" style={{maxWidth:580}}>
+    <div className="g-eyebrow">Anthropic API key</div>
+    <div style={{fontSize:13,color:"var(--t2)",margin:"8px 0 16px",lineHeight:1.6}}>Powers call notes, branded CVs, pitches, job matching and the CV parser. The key is saved in this browser only.</div>
+    <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,fontSize:13,color:"var(--t1)"}}><span className="tile-dot" style={{background:has?"var(--g-green)":"#ba7517"}}/>{has?"A key is saved in this browser":"No key saved yet"}</div>
+    <div style={{display:"flex",gap:8}}>
+      <input type="password" value={v} onChange={e=>setV(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")save();}} placeholder={has?"Paste a new key to replace it":"Paste your key (sk-ant-…)"}/>
+      <button className="btn-a" onClick={save} disabled={busy||!v.trim()}>{busy?"Checking…":"Save"}</button>
+    </div>
+    {msg==="ok"?<div style={{fontSize:12,color:"var(--g-deep)",marginTop:10,fontWeight:600}}>✓ Key saved and working</div>:msg?<Err msg={msg}/>:null}
+    <div style={{display:"flex",gap:16,marginTop:18,fontSize:12,alignItems:"center"}}>
+      <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer" style={{color:"var(--g-deep)",fontWeight:600,textDecoration:"none"}}>Get or manage keys →</a>
+      {has&&<button className="od-link mute" onClick={remove}>Remove saved key</button>}
+    </div>
+  </div>;
+}
+
 async function claude(system,user,onChunk,opts){
   const key=getKey();
-  if(!key)throw new Error("No Anthropic API key — enter it in the yellow banner above.");
+  if(!key)throw new Error("No AI key saved yet. Add one in Settings → AI key.");
   const res=await fetch("https://api.anthropic.com/v1/messages",{
     method:"POST",
     headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
     body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:(opts&&opts.maxTokens)||2000,stream:true,system,messages:[{role:"user",content:user}]})
   });
-  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error?.message||"API error");}
+  if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(friendlyAiError(e.error?.message||"",res.status));}
   const reader=res.body.getReader(),dec=new TextDecoder();let buf="";
   while(true){
     const{done,value}=await reader.read();if(done)break;
@@ -1357,18 +1452,18 @@ function TodayStrip({setPage}){
   return <div className="g-canvas">
     <div className="today-tiles">
       {tiles.map((t,ix)=><button key={ix} onClick={t.go} className="today-tile">
-        <span className="g-num" style={{fontSize:24,color:t.tone==="ok"&&!t.n?"var(--g-mute)":toneCol[t.tone]}}>{t.n}</span>
-        <span style={{fontSize:11,color:"var(--g-mute)",textAlign:"left",lineHeight:1.3}}>{t.l}</span>
+        <span className="g-num" style={{fontSize:26,color:!t.n?"var(--g-mute)":"var(--g-ink)"}}>{t.n}</span>
+        <span className="tile-lab">{t.n&&t.tone!=="ok"?<span className="tile-dot" style={{background:toneCol[t.tone]}}/>:null}{t.l}</span>
       </button>)}
     </div>
     <TodayMeetings/>
     {nothing&&<div style={{fontSize:12,color:"var(--g-mute)",marginTop:12}}>Nothing due. A good moment to call a few candidates.</div>}
     {overdue.length>0&&<div className="overdue-fold">
-      <span style={{fontSize:12,color:"#a32d2d",fontWeight:600}}>⚠ {overdue.length} overdue task{overdue.length!==1?"s":""}<span style={{fontWeight:400,color:"var(--g-mute)"}}> · oldest {niceDate(overdue[0].due_date)}</span></span>
+      <span style={{fontSize:12,color:"var(--g-ink)",fontWeight:600}}>{overdue.length} overdue<span style={{fontWeight:400,color:"var(--g-mute)"}}> · oldest {niceDate(overdue[0].due_date)}</span></span>
       <span style={{flex:1}}/>
-      <button className="auto-btn ghost" onClick={()=>setShowOd(v=>!v)}>{showOd?"Hide":"Review"}</button>
-      <button className="auto-btn" disabled={busyOd} onClick={moveAllToToday}>Move all to today</button>
-      <button className="auto-btn ghost" disabled={busyOd} onClick={doneAllOverdue}>Mark all done</button>
+      <button className="od-link" onClick={()=>setShowOd(v=>!v)}>{showOd?"Hide":"Review"}</button>
+      <button className="od-link mute" disabled={busyOd} onClick={moveAllToToday}>Move to today</button>
+      <button className="od-link mute" disabled={busyOd} onClick={doneAllOverdue}>Mark all done</button>
     </div>}
     {visible.length>0&&<div style={{marginTop:10,display:"flex",flexDirection:"column",gap:2}}>
       {list.map(t=>{
@@ -3252,7 +3347,7 @@ function SendToClientSection({cand}){
         `Candidate: ${cand.name}, ${cand.role||"not specified"}, ${cand.experience||"?"} experience, based in ${cand.location||"?"}, salary expectation ${cand.salary||"?"}. Skills: ${(cand.skills||[]).join(", ")||"not listed"}. Notice period: ${cand.notice||"unknown"}.`,
         chunk=>setDraft(d=>d+chunk)
       );
-    }catch(e){setDraft("Error: "+e.message);}
+    }catch(e){setDraft(e.message);}
     setLoading(false);
   };
 
@@ -3430,26 +3525,40 @@ function CandidateDocuments({candidateId}){
   return <div>
     <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
       <div style={{fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px"}}>Documents{docs.length?` (${docs.length})`:""}</div>
-      <button onClick={()=>ref.current?.click()} disabled={busy} style={{background:"transparent",border:"0.5px solid var(--brm)",borderRadius:6,padding:"3px 9px",fontSize:11,cursor:"pointer",color:"var(--t2)"}}>{busy?"Uploading…":"+ Add"}</button>
+      <button onClick={()=>ref.current?.click()} disabled={busy} className="sec-add">{busy?"Uploading…":"+ Add"}</button>
     </div>
     {docs.length===0&&<div style={{fontSize:12,color:"var(--t3)"}}>No documents yet.</div>}
     <div style={{display:"flex",flexDirection:"column",gap:6}}>
-      {docs.map(d=><div key={d.id} style={{border:"0.5px solid var(--brm)",borderRadius:8,padding:"8px 12px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-        <div style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}>
-          <span style={{color:"var(--t3)"}}><Icon n="doc" size={16}/></span>
-          <div style={{minWidth:0}}>
-            <div title={d.name} style={{fontSize:12,fontWeight:500,color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.name}</div>
-            <div style={{fontSize:11,color:"var(--t3)"}}>{d.kind||"Document"}{d.doc_date?" · "+new Date(d.doc_date).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):""}</div>
-          </div>
+      {docs.map(d=><div key={d.id} className="file-row">
+        <div className={"file-ic "+fileKind(d.name)}>{fileExt(d.name)}</div>
+        <div style={{flex:1,minWidth:0}}>
+          <div title={d.name} style={{fontSize:12.5,fontWeight:600,color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{d.name}</div>
+          <div style={{fontSize:11,color:"var(--t3)"}}>{d.kind||"Document"}{d.doc_date?" · "+new Date(d.doc_date).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):""}</div>
         </div>
-        <div style={{display:"flex",gap:6,flexShrink:0}}>
-          <button onClick={()=>open(d)} style={{background:ACCENT,color:"#fff",border:"none",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer"}}>Open</button>
-          <button onClick={()=>remove(d)} title="Delete" style={{background:"transparent",border:"0.5px solid #f09595",borderRadius:6,padding:"4px 8px",fontSize:11,cursor:"pointer",color:"#a32d2d"}}>✕</button>
-        </div>
+        <button className="file-btn" onClick={()=>open(d)}>Open</button>
+        <button className="file-x" onClick={()=>remove(d)} title="Delete" aria-label="Delete document">✕</button>
       </div>)}
     </div>
     <input ref={ref} type="file" multiple style={{display:"none"}} onChange={upload}/>
     {err&&<div style={{fontSize:11,color:"#a32d2d",marginTop:6}}>⚠️ {err}</div>}
+  </div>;
+}
+
+function fileExt(n){const m=String(n||"").match(/\.([a-z0-9]{2,5})$/i);return m?m[1].toUpperCase():"FILE";}
+function fileKind(n){const e=fileExt(n);return e==="PDF"?"pdf":(e==="DOC"||e==="DOCX")?"doc":"other";}
+function MoreActions({c,onClose,onLI}){
+  const [open,setOpen]=useState(false);const ref=React.useRef();
+  useEffect(()=>{if(!open)return;const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener("mousedown",h);return()=>document.removeEventListener("mousedown",h);},[open]);
+  const li=<span style={{fontWeight:800,fontSize:12,color:"#0a66c2",width:16,textAlign:"center"}}>in</span>;
+  return <div className="more-wrap" ref={ref}>
+    <button className="reach-btn" onClick={()=>setOpen(o=>!o)} aria-expanded={open} aria-haspopup="menu">More <Icon n="chevron" size={12} style={{transform:"rotate(90deg)"}}/></button>
+    {open&&<div className="more-pop" role="menu">
+      {c.linkedin
+        ?<a href={c.linkedin} target="_blank" rel="noreferrer" onClick={()=>{setOpen(false);onLI&&onLI();}}>{li}Open LinkedIn profile</a>
+        :<a href={linkedinSearchUrl(c)} target="_blank" rel="noreferrer" onClick={()=>setOpen(false)}>{li}Find on LinkedIn</a>}
+      <button onClick={()=>{setOpen(false);onClose&&onClose();openAiTool("pitch",{candId:c.id});}}><Icon n="pen" size={14}/>Write a pitch</button>
+      <button onClick={()=>{setOpen(false);onClose&&onClose();openAiTool("match",{candId:c.id});}}><Icon n="target" size={14}/>Match to a job</button>
+    </div>}
   </div>;
 }
 
@@ -3541,7 +3650,7 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
   const c=cand;
   return <>
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.35)",zIndex:500}}/>
-    <div style={{position:"fixed",top:0,right:0,bottom:0,width:420,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
+    <div style={{position:"fixed",top:0,right:0,bottom:0,width:470,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
       {/* Header */}
       <div style={{padding:"20px 20px 16px",borderBottom:"0.5px solid var(--br)",background:"var(--bg)",position:"sticky",top:0,zIndex:10}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
@@ -3550,26 +3659,28 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
                         <button className="btn-o" style={{fontSize:12,padding:"5px 12px"}} onClick={()=>onEdit(c)}>Edit</button>
           </div>
         </div>
-        <div style={{display:"flex",alignItems:"center",gap:12}}>
+        <div style={{display:"flex",alignItems:"center",gap:14}}>
           <Av name={c.name} size={52}/>
-          <div>
-            <div style={{fontWeight:600,fontSize:16,color:"var(--t1)"}}>{c.name}</div>
-            <div title={c.role||""} style={{fontSize:13,color:"var(--t2)",marginTop:2}}>{cleanTitle(c.role)||"No role set"}{c.current_employer?<span style={{color:"var(--t1)",fontWeight:500}}> @ {c.current_employer}</span>:""}</div>
-            <div style={{marginTop:6,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}><Pill label={c.status||"New"}/>{c.location&&<span style={{fontSize:11,color:"var(--t3)"}}>{c.location}</span>}</div>
+          <div style={{minWidth:0}}>
+            <div style={{fontWeight:800,fontSize:18,letterSpacing:"-0.3px",color:"var(--t1)",lineHeight:1.2}}>{c.name}</div>
+            <div title={c.role||""} style={{fontSize:13,color:"var(--t2)",marginTop:3}}>{cleanTitle(c.role)||"No role set"}{c.current_employer?<span style={{color:"var(--t1)",fontWeight:500}}> @ {c.current_employer}</span>:""}</div>
           </div>
+        </div>
+        <div className="chips">
+          <Pill label={c.status||"New"}/>
+          {c.location&&<span className="chip">{c.location}</span>}
+          {c.salary_expect?<span className="chip">Expects <b>£{Number(c.salary_expect)>=1000?Math.round(Number(c.salary_expect)/1000)+"k":Number(c.salary_expect).toLocaleString()}</b></span>:null}
+          {c.notice&&<span className="chip">Notice <b>{c.notice}</b></span>}
+          {c.source&&<span className="chip">via {c.source}</span>}
         </div>
         <div className="reach">
           {c.phone&&<a href={`tel:${String(c.phone).replace(/[^+\d]/g,"")}`} onClick={()=>autoLog("Call","Called from CRM")} title="Rings them and logs the call" className="reach-btn primary"><Icon n="phone" size={14}/>Call</a>}
           {c.email&&(outlook.connected
-            ?<button onClick={()=>setComposeOpen(true)} title="Write and send from your Outlook" className="reach-btn"><Icon n="mail" size={14}/>Email</button>
-            :<a href={`mailto:${c.email}`} onClick={()=>autoLog("Email","Emailed from CRM")} title="Opens a new email and logs it" className="reach-btn"><Icon n="mail" size={14}/>Email</a>)}
-          {c.linkedin
-            ?<a href={c.linkedin} target="_blank" rel="noreferrer" onClick={()=>setAutoNote({askLI:true})} className="reach-btn"><span style={{fontWeight:800,fontSize:12,color:"#0a66c2"}}>in</span>LinkedIn</a>
-            :<a href={linkedinSearchUrl(c)} target="_blank" rel="noreferrer" className="reach-btn ghost" title="No LinkedIn saved — search for them, then paste their profile URL via Edit"><span style={{fontWeight:800,fontSize:12,color:"#0a66c2"}}>in</span>Find</a>}
-          <button onClick={()=>{onClose&&onClose();openAiTool("pitch",{candId:c.id});}} className="reach-btn" title="Write a pitch email for this candidate with AI"><Icon n="pen" size={14}/>Pitch</button>
-          <button onClick={()=>{onClose&&onClose();openAiTool("match",{candId:c.id});}} className="reach-btn" title="Score this candidate against a job with AI"><Icon n="target" size={14}/>Match</button>
+            ?<button onClick={()=>setComposeOpen(true)} title="Write and send from your Outlook" className={"reach-btn"+(c.phone?"":" primary")}><Icon n="mail" size={14}/>Email</button>
+            :<a href={`mailto:${c.email}`} onClick={()=>autoLog("Email","Emailed from CRM")} title="Opens a new email and logs it" className={"reach-btn"+(c.phone?"":" primary")}><Icon n="mail" size={14}/>Email</a>)}
           <CallNotesButton cand={c} onSaved={afterLog}/>
           <BrandedCvButton cand={c}/>
+          <MoreActions c={c} onClose={onClose} onLI={()=>setAutoNote({askLI:true})}/>
           {!c.phone&&!c.email&&<span style={{fontSize:11,color:"var(--t3)",alignSelf:"center",flexBasis:"100%"}}>No phone or email saved — add them via Edit</span>}
         </div>
         {autoNote&&<div className="auto-note">
@@ -3594,19 +3705,15 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
         <div>
           <div style={{fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8}}>CV / Resume</div>
           {cvUrl
-            ?<div style={{background:"rgba(95,169,43,0.10)",border:"0.5px solid rgba(95,169,43,0.35)",borderRadius:8,padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-                <div style={{display:"flex",alignItems:"center",gap:8,minWidth:0}}>
-                  <span style={{color:"var(--g-deep)"}}><Icon n="doc" size={18}/></span>
-                  <div style={{minWidth:0}}>
-                    <div style={{fontSize:12,fontWeight:500,color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.cv_filename||"CV attached"}</div>
-                    <div style={{fontSize:11,color:"var(--t3)"}}>Private — opens with a 1-hour link</div>
-                  </div>
+            ?<div className="file-row">
+                <div className={"file-ic "+fileKind(c.cv_filename)}>{fileExt(c.cv_filename)}</div>
+                <div style={{flex:1,minWidth:0}}>
+                  <div title={c.cv_filename||""} style={{fontSize:12.5,fontWeight:600,color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.cv_filename||"CV attached"}</div>
+                  <div style={{fontSize:11,color:"var(--t3)"}}>Private · opens with a 1-hour link</div>
                 </div>
-                <div style={{display:"flex",gap:6,flexShrink:0}}>
-                  <button onClick={()=>openCv(cand)} style={{background:ACCENT,color:"#fff",border:"none",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer"}}>Open</button>
-                  <button onClick={()=>cvRef.current?.click()} style={{background:"transparent",border:"0.5px solid var(--brm)",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer",color:"var(--t2)"}}>Replace</button>
-                  <button onClick={removeCV} style={{background:"transparent",border:"0.5px solid #f09595",borderRadius:6,padding:"4px 8px",fontSize:11,cursor:"pointer",color:"#a32d2d"}}>✕</button>
-                </div>
+                <button className="file-btn" onClick={()=>openCv(cand)}>Open</button>
+                <button className="file-btn" onClick={()=>cvRef.current?.click()}>{cvUploading?"Uploading…":"Replace"}</button>
+                <button className="file-x" onClick={removeCV} title="Remove CV" aria-label="Remove CV">✕</button>
               </div>
             :<button onClick={()=>cvRef.current?.click()} className="btn-o" style={{fontSize:12}} disabled={cvUploading}>
                 {cvUploading?<><span className="spin" style={{margin:0}}></span>Uploading…</>:<><Icon n="upload" size={13}/>Attach CV <span style={{color:"var(--t3)",fontSize:11}}>PDF or Word</span></>}
@@ -3679,15 +3786,7 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
         <div>
           <div style={{fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8}}>Recent activity</div>
           {loadingActs?<div style={{fontSize:12,color:"var(--t3)"}}>Loading…</div>:activities.length===0?<div style={{fontSize:12,color:"var(--t3)"}}>No activity yet. Log a call, email or note above to start their history.</div>:
-          <div style={{display:"flex",flexDirection:"column",gap:6}}>
-            {activities.map(a=><div key={a.id} style={{background:"var(--bg2)",borderRadius:8,padding:"9px 12px"}}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:3}}>
-                <span style={{fontSize:12,fontWeight:500,color:"var(--t1)"}}><span style={{display:"inline-flex",alignItems:"center",gap:6}}><ActIcon t={a.activity_type} size={12}/>{a.activity_type}{a.subject?` — ${a.subject}`:""}</span></span>
-                <span style={{fontSize:10,color:"var(--t3)"}}>{fmtStamp(a.created_at)}</span>
-              </div>
-              {a.body&&<div style={{fontSize:12,color:"var(--t2)",lineHeight:1.5,whiteSpace:"pre-wrap"}}>{a.body.slice(0,160)}{a.body.length>160?"…":""}</div>}
-            </div>)}
-          </div>}
+          <ActivityList items={activities}/>}
         </div>
         {/* Send to client */}
         <SendToClientSection cand={c}/>
@@ -4023,6 +4122,7 @@ function CandidatesPage(){
   const [selected,setSelected]=useState(new Set());
   const [bulkStatus,setBulkStatus]=useState("");
   const [lastContacted,setLastContacted]=useState({});
+  const [stages,setStages]=useState({});
   const [bulkCv,setBulkCv]=useState(false);
   const [taskFor,setTaskFor]=useState(null);
   const [taskMsg,setTaskMsg]=useState("");
@@ -4044,10 +4144,15 @@ function CandidatesPage(){
     // server-side search, and the detail panel fetches the full row itself.
     const base="id,name,role,location,email,phone,status,experience,salary,notice,skills,notes,cv_url,cv_path,cv_filename,created_at,linkedin";
     const extra=",source,licences,cieem_level,driving_licence,salary_expect,current_employer";
-    const[cRes,{data:acts}]=await Promise.all([
+    const[cRes,{data:acts},{data:jcs}]=await Promise.all([
       allRows(()=>db.from("candidates").select(base+extra).order("created_at",{ascending:false}).order("id")),
       allRows(()=>db.from("activity_log").select("entity_id,created_at").order("created_at",{ascending:false}).order("id")),
+      allRows(()=>db.from("job_candidates").select("candidate_id,stage").order("id")),
     ]);
+    // Furthest pipeline stage per candidate (Rejected ignored)
+    const RANK={Applied:1,Screening:2,Interview:3,"2nd Interview":4,Offer:5,Placed:6};
+    const st={};(jcs||[]).forEach(j=>{const r=RANK[j.stage];if(r&&(!st[j.candidate_id]||r>RANK[st[j.candidate_id]]))st[j.candidate_id]=j.stage;});
+    setStages(st);
     let{data,error}=cRes;
     // New columns not added yet? Load without them so the page still works
     if(error&&/source|licences|cieem|driving|salary_expect|current_employer/i.test(error.message)){
@@ -4316,7 +4421,7 @@ function CandidatesPage(){
           <thead><tr>
             <th className="th"><input type="checkbox" checked={selected.size===filtered.length&&filtered.length>0} onChange={toggleAll} style={{cursor:"pointer"}}/></th>
             <th className="th">Candidate</th><th className="th">Role</th><th className="th">Location</th>
-            <th className="th">Last contact</th><th className="th">Status</th>
+            <th className="th">Last contact</th><th className="th">Stage</th>
           </tr></thead>
           <tbody>{filtered.map(c=>{
             const ds=daysSince(c.id);
@@ -4327,10 +4432,10 @@ function CandidatesPage(){
               <div title={c.name} style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",color:"var(--t1)"}}>{c.name}{hasCv(c)&&<span title="CV attached" style={{marginLeft:6,fontSize:9,fontWeight:700,letterSpacing:"0.5px",background:"rgba(95,169,43,0.16)",color:"var(--g-deep)",borderRadius:5,padding:"1px 5px",verticalAlign:"1px"}}>CV</span>}</div>
               {c.email&&<div style={{fontSize:11,color:"var(--t3)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.email}</div>}
             </div></div></td>
-            <td className="td" title={c.role||""} style={{color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{cleanTitle(c.role)||"—"}{c.current_employer&&<div style={{fontSize:11,color:"var(--t3)",overflow:"hidden",textOverflow:"ellipsis"}}>{c.current_employer}</div>}</td>
-            <td className="td" style={{color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.location||"—"}</td>
+            <td className="td" title={c.role||""} style={{color:"var(--t1)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{cleanTitle(c.role)||""}{c.current_employer&&<div style={{fontSize:11,color:"var(--t3)",overflow:"hidden",textOverflow:"ellipsis"}}>{c.current_employer}</div>}</td>
+            <td className="td" style={{color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{c.location||""}</td>
             <td className="td"><span style={{fontSize:11,color:lcColor,fontWeight:ds!==null?500:400}}>{ds===null?"Never":ds===0?"Today":ds===1?"Yesterday":`${ds}d ago`}</span></td>
-            <td className="td" style={{position:"relative",overflow:"visible"}}><Pill label={c.status||"New"}/>
+            <td className="td" style={{position:"relative",overflow:"visible"}}><Pill label={stages[c.id]||c.status||"New"}/>
               <div className="acts row-acts" onClick={e=>e.stopPropagation()}>
               {c.linkedin
                 ?<a className="act li" href={c.linkedin} target="_blank" rel="noreferrer" title="Open LinkedIn profile">in</a>
@@ -7679,6 +7784,46 @@ function PlacementsPage(){
 const ACTIVITY_TYPES=["Note","Call","Email","Meeting","LinkedIn","WhatsApp"];
 const ACTIVITY_ICONS={"Note":"📝","Call":"📞","Email":"✉️","Meeting":"🤝","LinkedIn":"💼","WhatsApp":"💬"};
 const ACT_LINE={"Note":"pen","Call":"phone","Email":"mail","Meeting":"users","WhatsApp":"chat","CV sent":"send"};
+const ACT_COL={Call:["rgba(95,169,43,0.16)","#2e7a2c"],Email:["rgba(55,138,221,0.14)","#185fa5"],LinkedIn:["rgba(10,102,194,0.12)","#0a66c2"],Meeting:["rgba(127,119,221,0.14)","#534ab7"],WhatsApp:["rgba(37,211,102,0.15)","#128c4a"],"CV sent":["rgba(186,117,23,0.15)","#854f0b"],Note:["rgba(91,101,119,0.12)","#5b6577"]};
+function actMid(a){return (String(a.body||"").match(/\[mid:([^\]]+)\]/)||[])[1]||null;}
+function actView(a){
+  const t=a.activity_type||"Note";
+  let body=String(a.body||"");
+  const outlook=/Auto-logged from Outlook/i.test(body);
+  body=body.replace(/\s*Auto-logged from Outlook\s*(\[mid:[^\]]*\])?\s*/gi,"\n").replace(/\[mid:[^\]]*\]/g,"").trim();
+  const esc=t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  let title=String(a.subject||"").trim().replace(new RegExp("^"+esc+"\\s*[:—–-]\\s*","i"),"").trim();
+  if(!title)title=t;
+  return {title,body,outlook};
+}
+function ActivityItem({a,max=160,showName,link,card}){
+  const v=actView(a);const [bg,fg]=ACT_COL[a.activity_type]||ACT_COL.Note;const [more,setMore]=useState(false);
+  const long=v.body.length>max;
+  return <div className={"act-item"+(card?" card":"")}>
+    <div className="act-badge" style={{background:bg,color:fg}}>{a.activity_type==="LinkedIn"?<span style={{fontWeight:800,fontSize:12,lineHeight:1}}>in</span>:<Icon n={ACT_LINE[a.activity_type]||"pen"} size={14}/>}</div>
+    <div style={{flex:1,minWidth:0}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"baseline"}}>
+        <div className="act-title" title={v.title}>{showName&&a.entity_name?<>{a.entity_name}<span style={{fontWeight:400,color:"var(--t3)"}}> · </span></>:null}{v.title}</div>
+        <span className="act-meta" style={{flexShrink:0,marginTop:0}}>{fmtStamp(a.created_at)}</span>
+      </div>
+      <div className="act-meta">{a.activity_type}{v.outlook?<> · {link?<a href={link} target="_blank" rel="noreferrer">Open in Outlook</a>:"from Outlook"}</>:null}</div>
+      {v.body&&<div className="act-body">{more||!long?v.body:v.body.slice(0,max).trimEnd()+"…"}{long&&<button onClick={()=>setMore(x=>!x)} className="od-link" style={{marginLeft:6,fontSize:11}}>{more?"Show less":"Show more"}</button>}</div>}
+    </div>
+  </div>;
+}
+function ActivityList({items,max,showName,card}){
+  const [links,setLinks]=useState({});
+  useEffect(()=>{
+    const mids=[...new Set((items||[]).map(actMid).filter(Boolean))];
+    if(!mids.length)return;let on=true;
+    db.from("emails").select("internet_message_id,web_link").in("internet_message_id",mids)
+      .then(({data})=>{if(!on)return;const m={};(data||[]).forEach(r=>{if(r.web_link)m[r.internet_message_id]=r.web_link;});setLinks(m);});
+    return()=>{on=false;};
+  },[items]);
+  return <div style={{display:"flex",flexDirection:"column",gap:card?8:6}}>
+    {(items||[]).map(a=><ActivityItem key={a.id} a={a} max={max} showName={showName} card={card} link={links[actMid(a)]}/>)}
+  </div>;
+}
 function ActIcon({t,size=13}){
   if(t==="LinkedIn")return <span style={{fontWeight:800,fontSize:size-1,color:"#0a66c2",lineHeight:1,width:size,textAlign:"center",display:"inline-block"}}>in</span>;
   return <span style={{color:"var(--t2)",display:"inline-flex"}}><Icon n={ACT_LINE[t]||"pen"} size={size}/></span>;
@@ -7784,15 +7929,7 @@ function CompanyActivity({company}){
   useEffect(()=>{load();},[load]);
   return <div style={{display:"flex",flexDirection:"column",gap:10}}>
     <QuickLog entityType="company" entityId={company.id} entityName={company.name} onLogged={load}/>
-    {acts&&acts.length>0&&<div style={{display:"flex",flexDirection:"column",gap:6}}>
-      {acts.map(a=><div key={a.id} style={{background:"var(--bg2)",borderRadius:8,padding:"8px 12px"}}>
-        <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
-          <span style={{fontSize:12,fontWeight:500,color:"var(--t1)"}}><span style={{display:"inline-flex",alignItems:"center",gap:6}}><ActIcon t={a.activity_type} size={12}/>{a.activity_type}{a.subject?` — ${a.subject}`:""}</span></span>
-          <span style={{fontSize:10,color:"var(--t3)",flexShrink:0}}>{fmtStamp(a.created_at)}</span>
-        </div>
-        {a.body&&<div style={{fontSize:12,color:"var(--t2)",marginTop:2,whiteSpace:"pre-wrap"}}>{a.body.slice(0,140)}{a.body.length>140?"…":""}</div>}
-      </div>)}
-    </div>}
+    {acts&&acts.length>0&&<ActivityList items={acts} max={140}/>}
     {acts&&acts.length===0&&<div style={{fontSize:12,color:"var(--t3)"}}>No client activity logged yet.</div>}
   </div>;
 }
@@ -7947,25 +8084,13 @@ function ActivityLogPage(){
       <button className="btn-a" onClick={()=>{setF(blank);setModal(true);}}>+ Log Activity</button>
     </div>
     <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
-      {["All",...ACTIVITY_TYPES].map(t=><button key={t} onClick={()=>setFilter(t)} style={{background:filter===t?"#1a1f2e":"var(--bg)",color:filter===t?"#fff":"var(--t2)",border:"0.5px solid var(--br)",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer"}}>
+      {["All",...ACTIVITY_TYPES].map(t=><button key={t} onClick={()=>setFilter(t)} style={{background:filter===t?"#1a3d1e":"var(--bg)",color:filter===t?"#fff":"var(--t2)",border:"0.5px solid var(--br)",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer"}}>
         <span style={{display:"inline-flex",alignItems:"center",gap:5}}><ActIcon t={t}/>{t}</span>
       </button>)}
     </div>
     {loading?<Spin/>:
     filtered.length===0?<div style={{padding:"40px 0",textAlign:"center",color:"var(--t3)",fontSize:13}}>No activities yet. Click "Log Activity" to start tracking.</div>:
-    <div style={{display:"grid",gap:8}}>
-      {filtered.map(r=><div key={r.id} style={{background:"var(--bg)",borderRadius:10,border:"0.5px solid var(--br)",padding:"12px 14px",display:"flex",gap:12}}>
-        <div style={{flexShrink:0,width:30,height:30,borderRadius:8,background:"var(--bg2)",display:"flex",alignItems:"center",justifyContent:"center"}}><ActIcon t={r.activity_type} size={15}/></div>
-        <div style={{flex:1}}>
-          <div style={{display:"flex",justifyContent:"space-between",marginBottom:2}}>
-            <div style={{fontWeight:500,fontSize:13}}>{r.entity_name||r.entity_type} <span style={{fontSize:11,color:"var(--t3)",fontWeight:400}}>· {r.activity_type}</span></div>
-            <div style={{fontSize:11,color:"var(--t3)"}}>{fmtDateTime(r.created_at)}</div>
-          </div>
-          {r.subject&&<div style={{fontSize:12,fontWeight:500,color:"var(--t2)",marginBottom:2}}>{r.subject}</div>}
-          <div style={{fontSize:12,color:"var(--t2)",whiteSpace:"pre-wrap"}}>{r.body}</div>
-        </div>
-      </div>)}
-    </div>}
+    <ActivityList items={filtered} max={400} showName card/>}
     {modal&&<div className="modal-overlay" onClick={()=>setModal(false)}>
       <div className="modal" onClick={e=>e.stopPropagation()}>
         <h3>Log Activity</h3>
@@ -8059,7 +8184,7 @@ function ReportingPage(){
     <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
       <div style={{fontSize:15,fontWeight:500}}>Reporting</div>
       <div style={{display:"flex",gap:6}}>
-        {["week","month","year"].map(p=><button key={p} onClick={()=>setPeriod(p)} style={{background:period===p?"#1a1f2e":"var(--bg)",color:period===p?"#fff":"var(--t2)",border:"0.5px solid var(--br)",borderRadius:6,padding:"4px 12px",fontSize:11,cursor:"pointer",textTransform:"capitalize"}}>{p}</button>)}
+        {["week","month","year"].map(p=><button key={p} onClick={()=>setPeriod(p)} style={{background:period===p?"#1a3d1e":"var(--bg)",color:period===p?"#fff":"var(--t2)",border:"0.5px solid var(--br)",borderRadius:6,padding:"4px 12px",fontSize:11,cursor:"pointer",textTransform:"capitalize"}}>{p}</button>)}
       </div>
     </div>
     {loading||!data?<Spin/>:<>
@@ -8175,6 +8300,7 @@ const NAV=[
   {k:"match",l:"Job matching",i:"target",s:"ai"},
   {k:"pitch",l:"Pitch writer",i:"pen",s:"ai"},
   {k:"jds",l:"Job descriptions",i:"doc",s:"ai"},
+  {k:"aikey",l:"AI key",i:"key",s:"settings"},
   {k:"outlook",l:"Outlook connection",i:"mail",s:"settings"},
   {k:"import",l:"CSV import",i:"upload",s:"settings"},
 ];
@@ -8205,9 +8331,9 @@ function LoginScreen(){
     if(error)setErr(error.message||"Sign in failed");
   };
   return(
-    <div style={{minHeight:"100vh",width:"100%",display:"flex",alignItems:"center",justifyContent:"center",background:"#1a1f2e"}}>
+    <div style={{minHeight:"100vh",width:"100%",display:"flex",alignItems:"center",justifyContent:"center",background:"#1a3d1e"}}>
       <div style={{background:"#fff",borderRadius:16,padding:"40px 36px",width:340,boxShadow:"0 8px 40px rgba(0,0,0,0.3)",textAlign:"center"}}>
-        <div style={{fontFamily:"'Fraunces',Georgia,serif",fontSize:30,fontWeight:400,color:"#1a1f2e",marginBottom:6,letterSpacing:"-0.5px",fontVariationSettings:"'opsz' 72"}}>recruit<span style={{fontWeight:700,color:"#5fa92b"}}>CRM</span></div>
+        <div style={{fontFamily:"'Fraunces',Georgia,serif",fontSize:30,fontWeight:400,color:"#1a3d1e",marginBottom:6,letterSpacing:"-0.5px",fontVariationSettings:"'opsz' 72"}}>recruit<span style={{fontWeight:700,color:"#5fa92b"}}>CRM</span></div>
         <div style={{fontSize:12,color:"#9e9e9b",marginBottom:28}}>Gaia Search · Private Access</div>
         <input
           type="email"
@@ -8227,7 +8353,7 @@ function LoginScreen(){
           style={{width:"100%",padding:"10px 14px",borderRadius:8,border:`1.5px solid ${err?"#e53935":"#ddd"}`,fontSize:14,outline:"none",marginBottom:12,boxSizing:"border-box",transition:"border 0.2s"}}
         />
         {err&&<div style={{color:"#e53935",fontSize:12,marginBottom:8}}>{err}</div>}
-        <button onClick={attempt} disabled={busy} style={{width:"100%",padding:"10px",background:"#1a1f2e",color:"#fff",border:"none",borderRadius:8,fontSize:14,fontWeight:600,cursor:busy?"default":"pointer",opacity:busy?0.7:1}}>
+        <button onClick={attempt} disabled={busy} style={{width:"100%",padding:"10px",background:"#1a3d1e",color:"#fff",border:"none",borderRadius:8,fontSize:14,fontWeight:600,cursor:busy?"default":"pointer",opacity:busy?0.7:1}}>
           {busy?"Signing in…":"Sign in"}
         </button>
       </div>
@@ -8316,6 +8442,7 @@ function AuthedApp(){
     cvinbox:<CvInboxPage/>,
     enquiries:<WebEnquiriesPage/>,
     outlook:<OutlookPage/>,
+    aikey:<AiKeyPage/>,
     search:<SearchResultsPage query={searchQ.q} cvFlag={searchQ.cv} nonce={searchQ.n} setPage={setPage}/>,
   };
   let lastS=null;
