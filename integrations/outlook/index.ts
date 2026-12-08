@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
         const to = (Array.isArray(body.to) ? body.to : [body.to]).filter(Boolean);
         if (!to.length || !body.subject) return json({ error: "Recipient and subject needed" }, 400);
         await graph("/me/sendMail", { method: "POST", body: JSON.stringify({
-          message: { subject: body.subject, body: { contentType: "Text", content: body.body || "" },
+          message: { subject: body.subject, body: body.html ? { contentType: "HTML", content: body.html } : { contentType: "Text", content: body.body || "" },
             toRecipients: to.map((a: string) => ({ emailAddress: { address: a } })),
             ccRecipients: (body.cc || []).map((a: string) => ({ emailAddress: { address: a } })) },
           saveToSentItems: true }) });
