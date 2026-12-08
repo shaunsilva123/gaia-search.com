@@ -85,6 +85,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0
 .auto-btn{background:var(--acc);color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:11px;font-weight:600;cursor:pointer;font-family:var(--g-face)}
 .auto-btn.ghost{background:transparent;color:var(--t2);border:0.5px solid var(--brm)}
 .reach{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.reach .reach-btn{padding:7px 11px}
 button.reach-btn{cursor:pointer}
 .reach-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:0.5px solid var(--brm);font-size:12px;font-weight:600;color:var(--t1);text-decoration:none;font-family:var(--g-face);background:var(--bg)}
 .reach-btn:hover{background:var(--bg2)}
@@ -3649,7 +3650,7 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
   const c=cand;
   return <>
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.35)",zIndex:500}}/>
-    <div style={{position:"fixed",top:0,right:0,bottom:0,width:420,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
+    <div style={{position:"fixed",top:0,right:0,bottom:0,width:470,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
       {/* Header */}
       <div style={{padding:"20px 20px 16px",borderBottom:"0.5px solid var(--br)",background:"var(--bg)",position:"sticky",top:0,zIndex:10}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
