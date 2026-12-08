@@ -4563,6 +4563,7 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
   },[c.id]);
 
   useEffect(()=>{loadContacts();},[loadContacts]);
+  const [hlFor,setHlFor]=useState(null);
 
   const delContact=async id=>{
     if(!confirm("Remove this contact?"))return;
@@ -4576,6 +4577,7 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.35)",zIndex:500}}/>
     <div style={{position:"fixed",top:0,right:0,bottom:0,width:440,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
       {contactModal&&<ContactModal companyId={c.id} companyName={c.name} onClose={()=>setContactModal(false)} onSaved={loadContacts}/>}
+      {hlFor&&<ClientHotlistPicker contacts={hlFor} onClose={()=>setHlFor(null)}/>}
       {editContact&&<ContactModal contact={editContact} companyId={c.id} companyName={c.name} onClose={()=>setEditContact(null)} onSaved={()=>{setEditContact(null);loadContacts();}}/>}
       {/* Header */}
       <div style={{padding:"20px 20px 16px",borderBottom:"0.5px solid var(--br)",position:"sticky",top:0,background:"var(--bg)",zIndex:10}}>
@@ -4666,7 +4668,10 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
         <div>
           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
             <div style={{fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px"}}>Contacts ({contacts.length})</div>
-            <button onClick={()=>setContactModal(true)} style={{background:ACCENT,color:"#fff",border:"none",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>+ Add contact</button>
+            <div style={{display:"flex",gap:6}}>
+              {contacts.length>1&&<button onClick={()=>setHlFor(contacts)} title="Add all contacts to a client hotlist" style={{background:"none",border:"0.5px solid var(--brm)",borderRadius:6,padding:"4px 9px",fontSize:11,cursor:"pointer",color:"var(--t2)"}}>🔥 All to hotlist</button>}
+              <button onClick={()=>setContactModal(true)} style={{background:ACCENT,color:"#fff",border:"none",borderRadius:6,padding:"4px 10px",fontSize:11,cursor:"pointer",display:"flex",alignItems:"center",gap:4}}>+ Add contact</button>
+            </div>
           </div>
           {loading?<Spin/>:contacts.length===0
             ?<div style={{fontSize:12,color:"var(--t3)",background:"var(--bg2)",borderRadius:8,padding:"14px",textAlign:"center",fontStyle:"italic"}}>No contacts yet — add your key contacts at this company.</div>
@@ -4681,6 +4686,7 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
                     </div>
                   </div>
                   <div style={{display:"flex",gap:4}}>
+                    <button onClick={()=>setHlFor([ct])} title="Add to a client hotlist" style={{background:"none",border:"0.5px solid var(--brm)",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"var(--t2)"}}>🔥</button>
                     <button onClick={()=>setEditContact(ct)} style={{background:"none",border:"0.5px solid var(--brm)",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"var(--t2)"}}>Edit</button>
                     <button onClick={()=>delContact(ct.id)} style={{background:"none",border:"0.5px solid #f09595",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"#a32d2d"}}>✕</button>
                   </div>
@@ -5352,6 +5358,270 @@ function WebEnquiriesPage(){
 }
 
 // ── Hotlists ───────────────────────────────────────────────────────────────
+// ── Client hotlists + bulk email ───────────────────────────────────────────
+const CLIENT_STATUSES=["Pitched","Replied","CV sent","Interview","Not now"];
+const STATUS_TONE={"Pitched":["rgba(55,138,221,0.14)","#2563a8"],"Replied":["rgba(186,117,23,0.14)","#9a5a0f"],"CV sent":["rgba(95,169,43,0.16)","#3b6d11"],"Interview":["rgba(46,122,44,0.22)","#1f5a1d"],"Not now":["rgba(120,120,120,0.16)","#666"]};
+const EMAIL_SIG_TEXT="Shaun Silva | FOUNDER\n07484 855801 · shaun.silva@gaia-search.com · gaia-search.com";
+const EMAIL_FONT="font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica,sans-serif;font-size:12pt;color:rgb(0,0,0)";
+const EMAIL_SIG_HTML=`<table style="text-align:left;color:rgb(58,58,58);border-collapse:collapse;border-spacing:0px"><tbody><tr><td style="line-height:22px;color:rgb(26,26,26)"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif"><b>Shaun Silva</b> | FOUNDER</div></td></tr><tr><td style="line-height:20px;white-space:nowrap;padding-top:8px"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:13px">07484 855801  ·  <a href="mailto:shaun.silva@gaia-search.com" style="color:rgb(58,58,58);text-decoration:none">shaun.silva@gaia-search.com</a>  ·  <a href="https://gaia-search.com/?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=website" style="color:rgb(58,58,58);text-decoration:none">gaia-search.com</a></div></td></tr><tr><td style="line-height:20px;white-space:nowrap;padding-top:8px"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:13px"><a href="https://gaia-search.com/jobs.html?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=live_roles" style="color:rgb(63,127,51);text-decoration:none">Live roles</a>  ·  <a href="https://gaia-search.com/?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=hiring#contact" style="color:rgb(63,127,51);text-decoration:none">Hiring? Let's talk</a>  ·  <a href="https://www.linkedin.com/in/shaun-s-48372b211/" style="color:rgb(63,127,51);text-decoration:none">LinkedIn</a></div></td></tr><tr><td style="line-height:17px;padding-top:12px;color:rgb(58,58,58)"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:12px">Connecting the UK's leading environmental and energy talent.</div></td></tr><tr><td style="line-height:16px;padding-top:8px;color:rgb(119,119,119)"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:11px">Gaia Search Ltd · Registered in England &amp; Wales No. 15162203<br>Registered office: 71-75 Shelton Street, London WC2H 9JQ · <a href="https://gaia-search.com/privacy.html" style="color:rgb(119,119,119)">Privacy</a></div></td></tr></tbody></table>`;
+const escHtmlE=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+// Plain text → email HTML in Shaun's house style (Aptos 12pt, black), "• " lines become bullets
+function textToEmailHtml(text){
+  const blocks=String(text||"").replace(/\r/g,"").split(/\n{2,}/);
+  const out=blocks.map(b=>{
+    const lines=b.split("\n");
+    if(lines.every(l=>/^\s*[•\-*]\s+/.test(l)))
+      return `<ul style="margin:0 0 1em 0">${lines.map(l=>`<li style="${EMAIL_FONT}">${escHtmlE(l.replace(/^\s*[•\-*]\s+/,""))}</li>`).join("")}</ul>`;
+    return `<div style="${EMAIL_FONT};margin:0 0 1em 0">${lines.map(escHtmlE).join("<br>")}</div>`;
+  }).join("");
+  return `${out}<div style="${EMAIL_FONT}"><br></div>${EMAIL_SIG_HTML}`;
+}
+const mergeFields=(s,r)=>String(s||"").replace(/\{first_name\}/gi,r.first||"").replace(/\{company\}/gi,r.company||"");
+
+function pitchTemplate(cand){
+  if(!cand)return {subject:"",body:"Hi {first_name},\n\n\n\nCheers,\nShaun"};
+  const role=cand.role||"professional";
+  const lines=[
+    "Hi {first_name},",
+    `I'm currently working with an experienced ${role} who I thought could be of interest to {company}.`,
+    (cand.experience?`He has ${cand.experience} experience, including:`:"Their experience includes:"),
+    ((Array.isArray(cand.skills)?cand.skills:String(cand.skills||"").split(",")).map(s=>s.trim()).filter(Boolean).slice(0,6).map(s=>"• "+s).join("\n"))||"• ",
+    [cand.location&&`Location: ${cand.location}`,cand.salary_expect&&`Salary expectations: £${Number(cand.salary_expect).toLocaleString("en-GB")}+`,cand.notice&&`Notice period: ${cand.notice}`].filter(Boolean).join("\n"),
+    "I appreciate you may not have an immediate requirement, but would you be open to reviewing their full profile/CV?",
+    "Cheers,\nShaun"];
+  return {subject:`${role}${cand.location?` – ${cand.location.split(",")[0]}`:""}`,body:lines.filter(Boolean).join("\n\n")};
+}
+
+function BulkEmailModal({list,onClose,onDone}){
+  const isClient=(list.kind||"candidate")==="client";
+  // Recipients
+  const base=isClient
+    ?(list.hotlist_contacts||[]).filter(x=>x.contacts).map(x=>({key:x.id,row:x,name:x.contacts.name,email:x.contacts.email,company:x.contacts.companies?.name||"",pitchedId:x.pitched_candidate_id}))
+    :(list.hotlist_candidates||[]).filter(x=>x.candidates).map(x=>({key:x.id,row:x,name:x.candidates.name,email:x.candidates.email,company:x.candidates.current_employer||"",candId:x.candidate_id}));
+  const recips=base.map(r=>({...r,first:String(r.name||"").trim().split(/\s+/)[0]||""}));
+  const [cand,setCand]=useState(null);const [cq,setCq]=useState("");const [cands,setCands]=useState([]);
+  const [subject,setSubject]=useState("");const [body,setBody]=useState(isClient?"":"Hi {first_name},\n\n\n\nCheers,\nShaun");
+  const [sel,setSel]=useState(()=>new Set(recips.filter(r=>r.email).map(r=>r.key)));
+  const [ai,setAi]=useState(false);const [err,setErr]=useState("");
+  const [stage,setStage]=useState("edit"); // edit → confirm → sending → done
+  const [results,setResults]=useState({});
+  useEffect(()=>{if(isClient)allRows(()=>db.from("candidates").select("id,name,role,current_employer,location,experience,salary_expect,notice,skills,notes,status").order("name").order("id")).then(({data})=>setCands(data||[]));},[]);
+  // Skip people who've already had this candidate's profile
+  useEffect(()=>{if(cand&&isClient)setSel(new Set(recips.filter(r=>r.email&&r.pitchedId!==cand.id).map(r=>r.key)));},[cand?.id]);
+  const pickCand=c=>{setCand(c);setCq("");const t=pitchTemplate(c);setSubject(t.subject);setBody(t.body);};
+  const aiDraft=async()=>{
+    if(!cand)return;setAi(true);setErr("");let out="";
+    const sys=`You write short, anonymous candidate introduction emails for Shaun Silva, a UK environmental and energy recruiter, to hiring managers. UK English. Friendly, professional, concise.
+Rules: never include the candidate's name, current or past employer names, or anything that identifies them (describe employers generically, e.g. "a UK solar and BESS IPP"). Use he/she as appropriate from the name, or "they" if unsure.
+Start with "Hi {first_name}," and mention {company} once — keep those two merge tags exactly. One or two short intro lines, then 4–7 bullet points starting with "• ", then a line on what they're looking for, then separate lines "Location: …", "Salary expectations: …", "Notice period: …" only where known. Close with a line asking if they'd be open to reviewing the full profile/CV, then "Cheers,\\nShaun". No signature beyond that.
+Output exactly: first line "Subject: <subject>", a blank line, then the email body. Plain text only, no markdown.`;
+    const info=["role","current_employer","location","experience","salary_expect","notice","skills","notes"].map(k=>cand[k]?`${k}: ${Array.isArray(cand[k])?cand[k].join(", "):cand[k]}`:"").filter(Boolean).join("\n");
+    try{
+      await claude(sys,`Candidate (name for pronouns only — do not use it): ${cand.name}\n${info}`,t=>{out+=t;});
+      const m=out.match(/^\s*Subject:\s*(.+)\n+([\s\S]*)$/i);
+      if(m){setSubject(m[1].trim());setBody(m[2].trim());}else setBody(out.trim());
+    }catch(e){setErr(e.message);}
+    setAi(false);
+  };
+  const chosen=recips.filter(r=>sel.has(r.key)&&r.email);
+  const sample=chosen[0]||recips[0]||{first:"Alex",company:"Company"};
+  const send=async()=>{
+    setStage("sending");const res={};
+    for(const r of chosen){
+      res[r.key]="sending";setResults({...res});
+      const subj=mergeFields(subject,r),txt=mergeFields(body,r);
+      try{
+        await outlookCall({action:"send",to:[r.email],subject:subj,body:`${txt}\n\n${EMAIL_SIG_TEXT}`,html:textToEmailHtml(txt)});
+        res[r.key]="sent";
+        if(isClient){
+          const upd={status:"Pitched",pitched_at:new Date().toISOString(),contacted:true,contacted_at:new Date().toISOString()};
+          if(cand)upd.pitched_candidate_id=cand.id;
+          await db.from("hotlist_contacts").update(upd).eq("id",r.row.id);
+          await db.from("activity_log").insert({entity_type:"company",entity_id:r.row.contacts?.company_id||null,entity_name:r.company,activity_type:"Email",subject:cand?`Pitched ${cand.name} to ${r.name}`:`Emailed ${r.name}`,body:`Bulk email from hotlist "${list.name}": ${subj}`});
+        }else{
+          await db.from("activity_log").insert({entity_type:"candidate",entity_id:r.candId,entity_name:r.name,activity_type:"Email",subject:subj,body:`Bulk email from hotlist "${list.name}"`});
+        }
+      }catch(e){res[r.key]="failed: "+e.message;}
+      setResults({...res});
+      await new Promise(z=>setTimeout(z,1200));
+    }
+    if(isClient&&cand){
+      const n=Object.values(res).filter(v=>v==="sent").length;
+      if(n)await db.from("activity_log").insert({entity_type:"candidate",entity_id:cand.id,entity_name:cand.name,activity_type:"Email",subject:`Profile sent to ${n} contact${n!==1?"s":""}`,body:`Hotlist "${list.name}": ${chosen.filter(r=>res[r.key]==="sent").map(r=>`${r.name} (${r.company})`).join(", ")}`});
+    }
+    setStage("done");onDone&&onDone();
+  };
+  const filteredC=cq?cands.filter(c=>[c.name,c.role,c.location].some(v=>v&&v.toLowerCase().includes(cq.toLowerCase()))).slice(0,30):[];
+  const sentN=Object.values(results).filter(v=>v==="sent").length,failN=Object.values(results).filter(v=>String(v).startsWith("failed")).length;
+  return ReactDOM.createPortal(<div className="modal-overlay" style={{zIndex:1500}} onClick={e=>{if(e.target===e.currentTarget&&stage!=="sending")onClose();}}>
+    <div className="modal" style={{maxWidth:820,width:"95vw",maxHeight:"92vh",overflowY:"auto"}}>
+      <h3 style={{marginBottom:4}}>✉ Bulk email — {list.name}</h3>
+      <div style={{fontSize:12,color:"var(--t2)",marginBottom:14}}>Each person gets their own email from your Outlook (no CC/BCC), personalised with their first name{isClient?" and company":""}. Everything lands in Sent Items and is logged in the CRM.</div>
+      {stage==="edit"||stage==="confirm"?<div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 250px",gap:16}}>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}>
+          {isClient&&<div>
+            <label className="lbl">Candidate to pitch</label>
+            {cand?<div style={{display:"flex",alignItems:"center",gap:8,background:"var(--bg2)",borderRadius:8,padding:"7px 10px"}}>
+                <Av name={cand.name} size={26}/><div style={{flex:1,minWidth:0}}><div style={{fontSize:13,fontWeight:500}}>{cand.name}</div><div style={{fontSize:11,color:"var(--t2)"}}>{[cand.role,cand.location].filter(Boolean).join(" · ")}</div></div>
+                <button className="btn-o" style={{fontSize:11,padding:"3px 9px"}} onClick={aiDraft} disabled={ai}>{ai?<><span className="spin" style={{margin:0}}></span> Drafting…</>:"✨ Draft anonymous pitch"}</button>
+                <button onClick={()=>setCand(null)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--t3)"}}>✕</button>
+              </div>
+              :<div style={{position:"relative"}}>
+                <input type="text" value={cq} onChange={e=>setCq(e.target.value)} placeholder="Search candidates… (optional — leave blank for a general email)"/>
+                {filteredC.length>0&&<div style={{position:"absolute",left:0,right:0,top:"100%",zIndex:5,background:"var(--bg)",border:"0.5px solid var(--brm)",borderRadius:8,maxHeight:220,overflowY:"auto",boxShadow:"0 8px 24px rgba(0,0,0,0.12)"}}>
+                  {filteredC.map(c=><div key={c.id} onClick={()=>pickCand(c)} style={{padding:"7px 10px",cursor:"pointer",borderBottom:"0.5px solid var(--br)"}} onMouseOver={e=>e.currentTarget.style.background="var(--bg3)"} onMouseOut={e=>e.currentTarget.style.background=""}>
+                    <div style={{fontSize:13,fontWeight:500}}>{c.name}</div><div style={{fontSize:11,color:"var(--t2)"}}>{[c.role,c.location].filter(Boolean).join(" · ")}</div></div>)}
+                </div>}
+              </div>}
+          </div>}
+          <div><label className="lbl">Subject</label><input value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Subject"/></div>
+          <div><label className="lbl">Message — use {"{first_name}"}{isClient?<> and {"{company}"}</>:null}; lines starting "• " become bullets</label>
+            <textarea rows={14} value={body} onChange={e=>setBody(e.target.value)} style={{fontFamily:"inherit"}}/></div>
+          <div style={{fontSize:11,color:"var(--t3)"}}>Your email signature is added automatically.</div>
+          <details><summary style={{fontSize:12,color:"var(--t2)",cursor:"pointer"}}>Preview for {sample.name||"first recipient"}</summary>
+            <div style={{marginTop:8,border:"0.5px solid var(--br)",borderRadius:8,padding:12,background:"#fff",color:"#000"}}>
+              <div style={{fontSize:12,color:"#555",marginBottom:8}}><b>Subject:</b> {mergeFields(subject,sample)}</div>
+              <div dangerouslySetInnerHTML={{__html:textToEmailHtml(mergeFields(body,sample))}}/>
+            </div></details>
+        </div>
+        <div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",marginBottom:6}}>
+            <label className="lbl" style={{margin:0}}>Send to ({chosen.length})</label>
+            <button onClick={()=>setSel(sel.size?new Set():new Set(recips.filter(r=>r.email).map(r=>r.key)))} style={{background:"none",border:"none",fontSize:11,color:ACCENT,cursor:"pointer"}}>{sel.size?"None":"All"}</button>
+          </div>
+          <div style={{border:"0.5px solid var(--br)",borderRadius:8,maxHeight:380,overflowY:"auto"}}>
+            {recips.map(r=>{const already=isClient&&cand&&r.pitchedId===cand.id;
+              return <label key={r.key} style={{display:"flex",gap:8,alignItems:"flex-start",padding:"7px 9px",borderBottom:"0.5px solid var(--br)",cursor:r.email?"pointer":"default",opacity:r.email?1:0.5}}>
+                <input type="checkbox" disabled={!r.email} checked={sel.has(r.key)} onChange={()=>setSel(p=>{const n=new Set(p);n.has(r.key)?n.delete(r.key):n.add(r.key);return n;})} style={{marginTop:2,accentColor:ACCENT}}/>
+                <div style={{minWidth:0}}><div style={{fontSize:12,fontWeight:500}}>{r.name}</div>
+                  <div style={{fontSize:11,color:"var(--t2)",overflow:"hidden",textOverflow:"ellipsis"}}>{r.company||r.email||"No email"}</div>
+                  {!r.email&&<div style={{fontSize:10,color:"#a32d2d"}}>No email address</div>}
+                  {already&&<div style={{fontSize:10,color:"#9a5a0f"}}>Already sent this candidate</div>}</div>
+              </label>;})}
+          </div>
+        </div>
+      </div>
+      :<div style={{display:"flex",flexDirection:"column",gap:4,maxHeight:420,overflowY:"auto"}}>
+        {chosen.map(r=>{const st=results[r.key]||"queued";return <div key={r.key} style={{display:"flex",justifyContent:"space-between",fontSize:13,padding:"6px 8px",borderBottom:"0.5px solid var(--br)"}}>
+          <span>{r.name} <span style={{color:"var(--t3)",fontSize:11}}>{r.email}</span></span>
+          <span style={{color:st==="sent"?"#3b6d11":st.startsWith("failed")?"#a32d2d":"var(--t3)",fontSize:12}}>{st==="sent"?"✓ Sent":st==="sending"?"Sending…":st}</span></div>;})}
+      </div>}
+      {err&&<div style={{fontSize:12,color:"#a32d2d",marginTop:10}}>{err}</div>}
+      <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:14,alignItems:"center"}}>
+        {stage==="done"&&<span style={{fontSize:13,color:failN?"#a32d2d":"#3b6d11",marginRight:"auto"}}>✓ Sent {sentN}{failN?` · ${failN} failed`:""}</span>}
+        {stage==="edit"&&<><button className="btn-o" onClick={onClose}>Cancel</button>
+          <button className="btn-a" disabled={!chosen.length||!subject.trim()||!body.trim()} onClick={()=>setStage("confirm")}>Review & send ({chosen.length})</button></>}
+        {stage==="confirm"&&<><span style={{fontSize:12,color:"var(--t2)",marginRight:"auto"}}>Send {chosen.length} separate email{chosen.length!==1?"s":""} now from your Outlook?</span>
+          <button className="btn-o" onClick={()=>setStage("edit")}>Back</button>
+          <button className="btn-a" onClick={send}>Yes, send {chosen.length}</button></>}
+        {stage==="done"&&<button className="btn-a" onClick={onClose}>Done</button>}
+      </div>
+    </div>
+  </div>,document.body);
+}
+
+// Add one or more client contacts to a client hotlist (from a company record)
+function ClientHotlistPicker({contacts,onClose}){
+  const [lists,setLists]=useState(null);const [newName,setNewName]=useState("");const [msg,setMsg]=useState("");
+  const load=async()=>{const{data}=await db.from("hotlists").select("id,name,hotlist_contacts(contact_id)").eq("kind","client").order("created_at",{ascending:false});setLists(data||[]);};
+  useEffect(()=>{load();},[]);
+  const ids=contacts.map(c=>c.id);
+  const addTo=async(l)=>{
+    const have=new Set((l.hotlist_contacts||[]).map(x=>x.contact_id));
+    const rows=ids.filter(id=>!have.has(id)).map(id=>({hotlist_id:l.id,contact_id:id,status:null}));
+    if(rows.length){const{error}=await db.from("hotlist_contacts").insert(rows);if(error){setMsg(error.message);return;}}
+    setMsg(`Added ${rows.length} to "${l.name}"${rows.length<ids.length?` (${ids.length-rows.length} already on it)`:""}`);load();
+  };
+  const create=async()=>{if(!newName.trim())return;const{data,error}=await db.from("hotlists").insert({name:newName.trim(),kind:"client"}).select("id,name").single();
+    if(error){setMsg(error.message);return;}setNewName("");await addTo({...data,hotlist_contacts:[]});};
+  return ReactDOM.createPortal(<div className="modal-overlay" style={{zIndex:1500}} onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
+    <div className="modal" style={{maxWidth:400}}>
+      <h3>🔥 {contacts.length===1?`Add ${contacts[0].name} to a client hotlist`:`Add ${contacts.length} contacts to a client hotlist`}</h3>
+      {lists===null?<Spin/>:<div style={{display:"flex",flexDirection:"column",gap:6,maxHeight:260,overflowY:"auto",margin:"10px 0"}}>
+        {lists.length===0&&<div style={{fontSize:12,color:"var(--t3)"}}>No client hotlists yet — create one below.</div>}
+        {lists.map(l=>{const on=(l.hotlist_contacts||[]).filter(x=>ids.includes(x.contact_id)).length;
+          return <div key={l.id} style={{display:"flex",alignItems:"center",gap:8,border:"0.5px solid var(--br)",borderRadius:8,padding:"8px 10px"}}>
+            <div style={{flex:1}}><div style={{fontSize:13,fontWeight:500}}>{l.name}</div><div style={{fontSize:11,color:"var(--t3)"}}>{(l.hotlist_contacts||[]).length} contacts{on?` · ${on} already on it`:""}</div></div>
+            <button className="btn-a" style={{fontSize:11,padding:"3px 10px"}} disabled={on===ids.length} onClick={()=>addTo(l)}>{on===ids.length?"Added":"Add"}</button></div>;})}
+      </div>}
+      <div style={{display:"flex",gap:6}}><input type="text" value={newName} onChange={e=>setNewName(e.target.value)} placeholder="New client hotlist name…" onKeyDown={e=>e.key==="Enter"&&create()}/><button className="btn-o" onClick={create} disabled={!newName.trim()}>Create</button></div>
+      {msg&&<div style={{fontSize:12,color:"#3b6d11",marginTop:8}}>✓ {msg}</div>}
+      <div style={{display:"flex",justifyContent:"flex-end",marginTop:12}}><button className="btn-a" onClick={onClose}>Done</button></div>
+    </div></div>,document.body);
+}
+
+// Main panel for a client hotlist
+function ClientHotlistPanel({list,reload,setActiveList,onBulk,shareMsg,copyShareLink}){
+  const [adding,setAdding]=useState(false);const [all,setAll]=useState([]);const [q,setQ]=useState("");
+  const [laterFor,setLaterFor]=useState(null);const [laterDate,setLaterDate]=useState("");
+  useEffect(()=>{if(adding)allRows(()=>db.from("contacts").select("id,name,role,email,companies(name)").order("name").order("id")).then(({data})=>setAll(data||[]));},[adding]);
+  const rows=(list.hotlist_contacts||[]).filter(x=>x.contacts);
+  const patch=async(x,upd)=>{
+    setActiveList(p=>p&&({...p,hotlist_contacts:(p.hotlist_contacts||[]).map(y=>y.id===x.id?{...y,...upd}:y)}));
+    await db.from("hotlist_contacts").update(upd).eq("id",x.id);reload();
+  };
+  const add=async(ct)=>{if(rows.some(x=>x.contact_id===ct.id)){alert("Already in this hotlist");return;}
+    const{error}=await db.from("hotlist_contacts").insert({hotlist_id:list.id,contact_id:ct.id,status:null});if(error){alert(error.message);return;}
+    reload();setAdding(false);setQ("");};
+  const remove=async(x)=>{if(!confirm("Remove contact from hotlist?"))return;await db.from("hotlist_contacts").delete().eq("id",x.id);reload();};
+  const saveLater=async()=>{if(!laterFor||!laterDate)return;const c=laterFor.contacts;
+    await db.from("tasks").insert({title:`Follow up ${c.name}${c.companies?.name?" ("+c.companies.name+")":""} — client hotlist "${list.name}"`,due_date:laterDate,priority:"normal",done:false});
+    setLaterFor(null);setLaterDate("");};
+  const fl=all.filter(c=>!q||[c.name,c.role,c.email,c.companies?.name].some(v=>v&&v.toLowerCase().includes(q.toLowerCase())));
+  const counts=CLIENT_STATUSES.map(s=>[s,rows.filter(x=>x.status===s).length]).filter(([,n])=>n);
+  return <div>
+    {laterFor&&<div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)setLaterFor(null);}}><div className="modal" style={{maxWidth:360}}>
+      <h3>⏰ Follow up later</h3><div style={{fontSize:12,color:"var(--t2)",marginBottom:10}}>Adds a task to follow up with <strong>{laterFor.contacts.name}</strong>.</div>
+      <input type="date" value={laterDate} onChange={e=>setLaterDate(e.target.value)}/>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:12}}><button className="btn-o" onClick={()=>setLaterFor(null)}>Cancel</button><button className="btn-a" disabled={!laterDate} onClick={saveLater}>Add to Tasks</button></div>
+    </div></div>}
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14,flexWrap:"wrap",gap:8}}>
+      <div><div style={{fontSize:15,fontWeight:600,color:"var(--t1)"}}>{list.name} <span style={{fontSize:10,background:"rgba(55,138,221,0.14)",color:"#2563a8",borderRadius:6,padding:"2px 7px",verticalAlign:"middle",fontWeight:600}}>CLIENTS</span></div>
+        {list.description&&<div style={{fontSize:12,color:"var(--t2)",marginTop:2}}>{list.description}</div>}</div>
+      <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        {shareMsg&&<span style={{fontSize:12,color:"#3b6d11",alignSelf:"center"}}>✓ {shareMsg}</span>}
+        <button className="btn-o" style={{fontSize:12}} onClick={copyShareLink}>📋 Copy list</button>
+        <button className="btn-o" style={{fontSize:12}} onClick={()=>setAdding(true)}>+ Add contact</button>
+        <button className="btn-a" style={{fontSize:12}} disabled={!rows.length} onClick={onBulk}>✉ Bulk email</button>
+      </div>
+    </div>
+    {adding&&<div style={{background:"var(--bg2)",borderRadius:10,padding:14,marginBottom:14,border:"0.5px solid var(--brm)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}><span style={{fontSize:13,fontWeight:500}}>Add client contact to "{list.name}"</span>
+        <button onClick={()=>{setAdding(false);setQ("");}} style={{background:"none",border:"none",cursor:"pointer",color:"var(--t3)",fontSize:13}}>✕</button></div>
+      <input type="text" placeholder="Search contacts by name, company or email…" value={q} onChange={e=>setQ(e.target.value)} style={{marginBottom:8,width:"100%"}}/>
+      <div style={{maxHeight:200,overflowY:"auto",borderRadius:8,border:"0.5px solid var(--br)"}}>
+        {fl.map(c=><div key={c.id} onClick={()=>add(c)} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",cursor:"pointer",borderBottom:"0.5px solid var(--br)"}} onMouseOver={e=>e.currentTarget.style.background="var(--bg3)"} onMouseOut={e=>e.currentTarget.style.background=""}>
+          <Av name={c.name} size={28}/><div><div style={{fontSize:13,fontWeight:500}}>{c.name}</div><div style={{fontSize:11,color:"var(--t2)"}}>{[c.role,c.companies?.name].filter(Boolean).join(" · ")||c.email||"—"}</div></div></div>)}
+      </div></div>}
+    {rows.length===0?<div style={{background:"var(--bg2)",borderRadius:10,padding:"40px 20px",textAlign:"center",color:"var(--t3)",fontSize:13}}>No contacts yet. Click "+ Add contact", or add them from a company's record.</div>
+    :<>
+      <div style={{display:"flex",gap:12,flexWrap:"wrap",fontSize:12,color:"var(--t2)",marginBottom:8}}>
+        <span><strong style={{color:"var(--t1)"}}>{rows.length}</strong> contact{rows.length!==1?"s":""}</span>
+        {counts.map(([s,n])=><span key={s}>{n} {s.toLowerCase()}</span>)}
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {rows.map(x=>{const c=x.contacts;const tone=STATUS_TONE[x.status]||["var(--bg2)","var(--t3)"];
+          return <div key={x.id} style={{background:"var(--bg)",border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",display:"flex",alignItems:"center",gap:12,opacity:x.status==="Not now"?0.65:1}}>
+            <Av name={c.name} size={36}/>
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{fontWeight:500,fontSize:13,color:"var(--t1)"}}>{c.name}</div>
+              <div style={{fontSize:12,color:"var(--t2)",marginTop:1}}>{[c.role,c.companies?.name].filter(Boolean).join(" @ ")||"—"}</div>
+              {(x.candidates||x.pitched_at)&&<div style={{fontSize:11,color:"var(--t3)",marginTop:2}}>Pitched {x.candidates?<strong style={{color:"var(--t2)",fontWeight:500}}>{x.candidates.name}</strong>:"a candidate"}{x.pitched_at?` · ${fmtStamp(x.pitched_at)}`:""}</div>}
+            </div>
+            <select value={x.status||""} onChange={e=>patch(x,{status:e.target.value||null})}
+              style={{width:"auto",fontSize:12,padding:"4px 8px",borderRadius:12,border:"none",background:tone[0],color:tone[1],fontWeight:600,cursor:"pointer"}}>
+              <option value="">— Status</option>{CLIENT_STATUSES.map(s=><option key={s}>{s}</option>)}
+            </select>
+            <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",minWidth:120}}>
+              {c.email&&<a href={`mailto:${c.email}`} style={{fontSize:11,color:ACCENT,textDecoration:"none",maxWidth:200,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>✉ {c.email}</a>}
+              <button onClick={()=>{setLaterFor(x);setLaterDate(todayStr());}} style={{background:"none",border:"none",padding:0,fontSize:11,color:ACCENT,cursor:"pointer",fontFamily:"inherit"}}>⏰ Follow up later</button>
+              <button onClick={()=>remove(x)} style={{background:"none",border:"0.5px solid #f09595",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"#a32d2d"}}>Remove</button>
+            </div>
+          </div>;})}
+      </div></>}
+  </div>;
+}
+
 function HotlistsPage(){
   const [lists,setLists]=useState([]);const [loading,setLoading]=useState(true);
   const [modal,setModal]=useState(false);const [activeList,setActiveList]=useState(null);
@@ -5360,21 +5630,22 @@ function HotlistsPage(){
   const [allCands,setAllCands]=useState([]);
   const [search,setSearch]=useState("");
   const [shareMsg,setShareMsg]=useState("");
-  const [addingContact,setAddingContact]=useState(false);
-  const [allContacts,setAllContacts]=useState([]);
-  const [cSearch,setCSearch]=useState("");
+  const [kind,setKindRaw]=useState(()=>{try{return localStorage.getItem("rcrm_hl_kind")||"candidate";}catch(e){return "candidate";}});
+  const setKind=k=>{setKindRaw(k);try{localStorage.setItem("rcrm_hl_kind",k);}catch(e){}};
+  const [bulkFor,setBulkFor]=useState(null);
 
   const load=useCallback(async()=>{
     setLoading(true);
-    let{data,error:hlErr}=await db.from("hotlists").select("*,hotlist_candidates(id,candidate_id,contacted_linkedin,contacted_at,urgent,not_interested,candidates(id,name,role,current_employer,location,skills,status,cv_url,cv_path)),hotlist_contacts(id,contact_id,contacted,contacted_at,contacts(id,name,role,email,phone,linkedin,companies(name)))").order("created_at",{ascending:false});
-    if(hlErr&&/hotlist_contacts/i.test(hlErr.message)) ({data}=await db.from("hotlists").select("*,hotlist_candidates(id,candidate_id,contacted_linkedin,contacted_at,urgent,not_interested,candidates(id,name,role,current_employer,location,skills,status,cv_url,cv_path))").order("created_at",{ascending:false}));
+    const CQ="*,hotlist_candidates(id,candidate_id,contacted_linkedin,contacted_at,urgent,not_interested,candidates(id,name,email,role,current_employer,location,skills,status,cv_url,cv_path))";
+    let{data,error:hlErr}=await db.from("hotlists").select(CQ+",hotlist_contacts(id,contact_id,contacted,contacted_at,status,pitched_candidate_id,pitched_at,candidates(id,name),contacts(id,name,role,email,phone,linkedin,company_id,companies(name)))").order("created_at",{ascending:false});
+    if(hlErr) ({data}=await db.from("hotlists").select(CQ).order("created_at",{ascending:false}));
     setLists(data||[]);
     // Opened from a hotlist chip on a candidate's record
     const want=window._pendingHotlist;
     if(want){
       window._pendingHotlist=null;
       const l=(data||[]).find(x=>x.id===want);
-      if(l){setActiveList(l);setCandidates((l.hotlist_candidates||[]).map(hc=>hc.candidates));}
+      if(l){setKind(l.kind||"candidate");setActiveList(l);setCandidates((l.hotlist_candidates||[]).map(hc=>hc.candidates));}
     }else if(activeList){
       const updated=(data||[]).find(l=>l.id===activeList.id);
       if(updated)setActiveList(updated);
@@ -5391,10 +5662,10 @@ function HotlistsPage(){
 
   const createList=async(name,description)=>{
     if(!name.trim())return;
-    const{data,error}=await db.from("hotlists").insert({name,description}).select();
+    const{data,error}=await db.from("hotlists").insert({name,description,kind}).select();
     if(error){alert(error.message);return;}
     load();
-    if(data?.[0])openList({...data[0],hotlist_candidates:[]});
+    if(data?.[0])openList({...data[0],hotlist_candidates:[],hotlist_contacts:[]});
     setModal(false);
   };
 
@@ -5404,28 +5675,6 @@ function HotlistsPage(){
     if(already){alert("Already in this hotlist");return;}
     await db.from("hotlist_candidates").insert({hotlist_id:activeList.id,candidate_id:cand.id});
     load();setAddingCand(false);setSearch("");
-  };
-
-  // ── Client contacts on a hotlist ──
-  useEffect(()=>{
-    if(addingContact) allRows(()=>db.from("contacts").select("id,name,role,email,companies(name)").order("name").order("id")).then(({data})=>setAllContacts(data||[]));
-  },[addingContact]);
-  const addContact=async(ct)=>{
-    if(!activeList)return;
-    if((activeList.hotlist_contacts||[]).some(x=>x.contact_id===ct.id)){alert("Already in this hotlist");return;}
-    const{error}=await db.from("hotlist_contacts").insert({hotlist_id:activeList.id,contact_id:ct.id});
-    if(error){alert(error.message);return;}
-    load();setAddingContact(false);setCSearch("");
-  };
-  const removeContact=async(hcId)=>{
-    if(!confirm("Remove contact from hotlist?"))return;
-    await db.from("hotlist_contacts").delete().eq("id",hcId);load();
-  };
-  const toggleContactDone=async(x)=>{
-    const now=!x.contacted;
-    setActiveList(prev=>prev&&({...prev,hotlist_contacts:(prev.hotlist_contacts||[]).map(y=>y.id===x.id?{...y,contacted:now,contacted_at:now?new Date().toISOString():null}:y)}));
-    await db.from("hotlist_contacts").update({contacted:now,contacted_at:now?new Date().toISOString():null}).eq("id",x.id);
-    load();
   };
 
   const removeCandidate=async(candId)=>{
@@ -5525,7 +5774,9 @@ function HotlistsPage(){
     if(!activeList)return;
     const cands=(activeList.hotlist_candidates||[]).map(hc=>hc.candidates).filter(Boolean);
     const cts=(activeList.hotlist_contacts||[]).map(x=>x.contacts).filter(Boolean);
-    const text=`${activeList.name}\n${activeList.description||""}\n\n${cands.map(c=>`• ${c.name} — ${c.role||"?"}, ${c.location||"?"}`).join("\n")}${cts.length?`\n\nContacts:\n${cts.map(c=>`• ${c.name} — ${c.role?c.role+", ":""}${c.companies?.name||""}${c.email?" <"+c.email+">":""}`).join("\n")}`:""}`;
+    const text=(activeList.kind||"candidate")==="client"
+      ?`${activeList.name}\n${activeList.description||""}\n\n${cts.map(c=>`• ${c.name} — ${c.role?c.role+", ":""}${c.companies?.name||""}${c.email?" <"+c.email+">":""}`).join("\n")}`
+      :`${activeList.name}\n${activeList.description||""}\n\n${cands.map(c=>`• ${c.name} — ${c.role||"?"}, ${c.location||"?"}`).join("\n")}`;
     await navigator.clipboard?.writeText(text);
     setShareMsg("Copied to clipboard!");setTimeout(()=>setShareMsg(""),2500);
   };
@@ -5539,14 +5790,12 @@ function HotlistsPage(){
   const filteredCands=allCands.filter(c=>!search||c.name?.toLowerCase().includes(search.toLowerCase())||c.role?.toLowerCase().includes(search.toLowerCase()));
   const activeHcs=(activeList?.hotlist_candidates||[]).filter(hc=>hc.candidates);
   const contactedCount=activeHcs.filter(hc=>hc.contacted_linkedin).length;
-  const activeCts=(activeList?.hotlist_contacts||[]).filter(x=>x.contacts);
-  const filteredContacts=allContacts.filter(c=>!cSearch||[c.name,c.role,c.email,c.companies?.name].some(v=>v&&v.toLowerCase().includes(cSearch.toLowerCase())));
   const urgentCount=activeHcs.filter(hc=>hc.urgent).length;
 
   return <div className="hotlists-wrap" style={{display:"flex",gap:16,height:"100%"}}>
     {/* Contact-later scheduler */}
     {bulkMove&&(()=>{
-      const others=lists.filter(l=>l.id!==activeList?.id);
+      const others=lists.filter(l=>l.id!==activeList?.id&&(l.kind||"candidate")===(activeList?.kind||"candidate"));
       const chosen=activeHcs.filter(hc=>picked.has(hc.id));
       return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)setBulkMove(false);}}>
         <div className="modal" style={{maxWidth:400}}>
@@ -5577,7 +5826,7 @@ function HotlistsPage(){
     })()}
 
     {moveFor&&(()=>{
-      const others=lists.filter(l=>l.id!==activeList?.id);
+      const others=lists.filter(l=>l.id!==activeList?.id&&(l.kind||"candidate")===(activeList?.kind||"candidate"));
       return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)setMoveFor(null);}}>
         <div className="modal" style={{maxWidth:400}}>
           <h3>Move {moveFor.candidates?.name}</h3>
@@ -5623,24 +5872,32 @@ function HotlistsPage(){
       </div>
     </div>}
 
+    {bulkFor&&<BulkEmailModal list={bulkFor} onClose={()=>setBulkFor(null)} onDone={load}/>}
     {/* Sidebar list of hotlists */}
     <div className="hotlists-side" style={{width:240,flexShrink:0}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
         <span style={{fontSize:14,fontWeight:500,color:"var(--t1)"}}>Hotlists</span>
         <button className="btn-a" style={{fontSize:12,padding:"5px 10px"}} onClick={()=>setModal(true)}>+ New</button>
       </div>
-      {loading?<Spin/>:lists.length===0
-        ?<div style={{background:"var(--bg2)",borderRadius:8,padding:"20px",textAlign:"center",fontSize:12,color:"var(--t3)"}}>No hotlists yet. Create one to group candidates for a client or role.</div>
+      <div style={{display:"flex",background:"var(--bg2)",borderRadius:8,padding:3,marginBottom:12,gap:3}}>
+        {[["candidate","Candidates"],["client","Clients"]].map(([k,lbl])=>{const n=lists.filter(l=>(l.kind||"candidate")===k).length;
+          return <button key={k} onClick={()=>{setKind(k);if(activeList&&(activeList.kind||"candidate")!==k){setActiveList(null);setPicked(new Set());}}}
+            style={{flex:1,border:"none",borderRadius:6,padding:"6px 8px",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",
+              background:kind===k?"var(--bg)":"transparent",color:kind===k?"var(--t1)":"var(--t3)",boxShadow:kind===k?"0 1px 3px rgba(0,0,0,0.08)":"none"}}>{lbl} <span style={{fontWeight:400,color:"var(--t3)"}}>{n}</span></button>;})}
+      </div>
+      {loading?<Spin/>:lists.filter(l=>(l.kind||"candidate")===kind).length===0
+        ?<div style={{background:"var(--bg2)",borderRadius:8,padding:"20px",textAlign:"center",fontSize:12,color:"var(--t3)"}}>{kind==="client"?"No client hotlists yet. Create one to group hiring managers you pitch to — e.g. Heads of Asset Management.":"No hotlists yet. Create one to group candidates for a client or role."}</div>
         :<div style={{display:"flex",flexDirection:"column",gap:6}}>
-          {lists.map(l=>{
-            const cnt=(l.hotlist_candidates||[]).length;const ccnt=(l.hotlist_contacts||[]).length;
+          {lists.filter(l=>(l.kind||"candidate")===kind).map(l=>{
+            const isCl=(l.kind||"candidate")==="client";
+            const cnt=isCl?(l.hotlist_contacts||[]).length:(l.hotlist_candidates||[]).length;
             return <div key={l.id} onClick={()=>openList(l)} style={{background:activeList?.id===l.id?"rgba(95,169,43,0.12)":"var(--bg2)",border:`0.5px solid ${activeList?.id===l.id?ACCENT:"var(--br)"}`,borderRadius:8,padding:"10px 12px",cursor:"pointer",transition:"all 0.15s"}}
               onMouseOver={e=>{if(activeList?.id!==l.id)e.currentTarget.style.background="var(--bg3)"}}
               onMouseOut={e=>{if(activeList?.id!==l.id)e.currentTarget.style.background="var(--bg2)"}}>
               <div style={{fontWeight:500,fontSize:13,color:activeList?.id===l.id?ACCENT:"var(--t1)",marginBottom:2}}>{l.name}</div>
               {l.description&&<div style={{fontSize:11,color:"var(--t3)",marginBottom:4,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{l.description}</div>}
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-                <span style={{fontSize:11,color:"var(--t2)"}}>{ccnt&&!cnt?`${ccnt} contact${ccnt!==1?"s":""}`:`${cnt} candidate${cnt!==1?"s":""}${ccnt?` · ${ccnt} contact${ccnt!==1?"s":""}`:""}`}</span>
+                <span style={{fontSize:11,color:"var(--t2)"}}>{cnt} {isCl?"contact":"candidate"}{cnt!==1?"s":""}</span>
                 <button onClick={e=>{e.stopPropagation();delList(l.id);}} style={{background:"none",border:"none",cursor:"pointer",color:"var(--t3)",fontSize:11,padding:"0 2px"}}>✕</button>
               </div>
             </div>;
@@ -5653,8 +5910,10 @@ function HotlistsPage(){
         ?<div style={{background:"var(--bg2)",borderRadius:10,padding:"48px 20px",textAlign:"center",color:"var(--t3)"}}>
             <div style={{fontSize:32,marginBottom:12}}>🔥</div>
             <div style={{fontSize:14,fontWeight:500,color:"var(--t1)",marginBottom:6}}>Select a hotlist</div>
-            <div style={{fontSize:13,color:"var(--t2)"}}>Create a hotlist to group candidates for a specific client, role type, or outreach campaign.</div>
+            <div style={{fontSize:13,color:"var(--t2)"}}>{kind==="client"?"Client hotlists group hiring managers so you can pitch a candidate to all of them in one go.":"Create a hotlist to group candidates for a specific client, role type, or outreach campaign."}</div>
           </div>
+        :(activeList.kind||"candidate")==="client"
+        ?<ClientHotlistPanel list={activeList} reload={load} setActiveList={setActiveList} onBulk={()=>setBulkFor(activeList)} shareMsg={shareMsg} copyShareLink={copyShareLink}/>
         :<div>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14,flexWrap:"wrap",gap:8}}>
             <div>
@@ -5664,7 +5923,7 @@ function HotlistsPage(){
             <div style={{display:"flex",gap:6}}>
               {shareMsg&&<span style={{fontSize:12,color:"#3b6d11",alignSelf:"center"}}>✓ {shareMsg}</span>}
               <button className="btn-o" style={{fontSize:12}} onClick={copyShareLink}>📋 Copy list</button>
-              <button className="btn-o" style={{fontSize:12}} onClick={()=>setAddingContact(true)}>+ Add contact</button>
+              <button className="btn-o" style={{fontSize:12}} disabled={!activeHcs.length} onClick={()=>setBulkFor(activeList)}>✉ Bulk email</button>
               <button className="btn-a" style={{fontSize:12}} onClick={()=>setAddingCand(true)}>+ Add candidate</button>
             </div>
           </div>
@@ -5681,44 +5940,8 @@ function HotlistsPage(){
               </div>)}
             </div>
           </div>}
-          {addingContact&&<div style={{background:"var(--bg2)",borderRadius:10,padding:14,marginBottom:14,border:"0.5px solid var(--brm)"}}>
-            <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
-              <span style={{fontSize:13,fontWeight:500}}>Add client contact to "{activeList.name}"</span>
-              <button onClick={()=>{setAddingContact(false);setCSearch("");}} style={{background:"none",border:"none",cursor:"pointer",color:"var(--t3)",fontSize:13}}>✕</button>
-            </div>
-            <input type="text" placeholder="Search contacts by name, company or email…" value={cSearch} onChange={e=>setCSearch(e.target.value)} style={{marginBottom:8,width:"100%"}}/>
-            <div style={{maxHeight:200,overflowY:"auto",borderRadius:8,border:"0.5px solid var(--br)"}}>
-              {filteredContacts.map(c=><div key={c.id} onClick={()=>addContact(c)} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",cursor:"pointer",borderBottom:"0.5px solid var(--br)"}} onMouseOver={e=>e.currentTarget.style.background="var(--bg3)"} onMouseOut={e=>e.currentTarget.style.background=""}>
-                <Av name={c.name} size={28}/><div><div style={{fontSize:13,fontWeight:500}}>{c.name}</div><div style={{fontSize:11,color:"var(--t2)"}}>{[c.role,c.companies?.name].filter(Boolean).join(" · ")||c.email||"—"}</div></div>
-              </div>)}
-            </div>
-          </div>}
-          {activeCts.length>0&&<div style={{marginBottom:18}}>
-            <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
-              <span style={{fontSize:11,fontWeight:600,color:"var(--t3)",textTransform:"uppercase",letterSpacing:"0.6px"}}>Client contacts</span>
-              <span style={{fontSize:12,color:"var(--t2)"}}><strong style={{color:"var(--t1)"}}>{activeCts.length}</strong> · {activeCts.filter(x=>x.contacted).length} contacted</span>
-            </div>
-            <div style={{display:"flex",flexDirection:"column",gap:6}}>
-              {activeCts.map(x=>{const c=x.contacts;const done=x.contacted;
-                return <div key={x.id} style={{background:done?"rgba(95,169,43,0.10)":"var(--bg)",border:done?"0.5px solid rgba(95,169,43,0.45)":"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",display:"flex",alignItems:"center",gap:12}}>
-                  <input type="checkbox" checked={!!done} onChange={()=>toggleContactDone(x)} title={done?`Contacted${x.contacted_at?" "+fmtStamp(x.contacted_at):""} — click to undo`:"Mark as contacted"}
-                    style={{width:18,height:18,accentColor:"#5fa92b",cursor:"pointer",flexShrink:0}}/>
-                  <Av name={c.name} size={36}/>
-                  <div style={{flex:1,minWidth:0}}>
-                    <div style={{fontWeight:500,fontSize:13,color:"var(--t1)"}}>{c.name}
-                      <span style={{marginLeft:6,fontSize:10,background:"rgba(55,138,221,0.14)",color:"#2563a8",borderRadius:6,padding:"1px 6px"}}>Client</span></div>
-                    <div style={{fontSize:12,color:"var(--t2)",marginTop:1}}>{[c.role,c.companies?.name].filter(Boolean).join(" @ ")||"—"}</div>
-                  </div>
-                  <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
-                    {c.email&&<a href={`mailto:${c.email}`} style={{fontSize:11,color:ACCENT,textDecoration:"none"}}>✉ {c.email}</a>}
-                    {c.linkedin&&<a href={c.linkedin} target="_blank" rel="noreferrer" style={{fontSize:11,color:ACCENT,textDecoration:"none"}}>LinkedIn ↗</a>}
-                    <button onClick={()=>removeContact(x.id)} style={{background:"none",border:"0.5px solid #f09595",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"#a32d2d"}}>Remove</button>
-                  </div>
-                </div>;})}
-            </div>
-          </div>}
           {activeHcs.length===0
-            ?(activeCts.length?null:<div style={{background:"var(--bg2)",borderRadius:10,padding:"40px 20px",textAlign:"center",color:"var(--t3)",fontSize:13}}>Nothing in this hotlist yet. Click "+ Add candidate" or "+ Add contact" to build it.</div>)
+            ?<div style={{background:"var(--bg2)",borderRadius:10,padding:"40px 20px",textAlign:"center",color:"var(--t3)",fontSize:13}}>No candidates in this hotlist yet. Click "+ Add candidate" to build it.</div>
             :<div style={{display:"flex",flexDirection:"column",gap:8}}>
               <div style={{display:"flex",alignItems:"center",gap:14,flexWrap:"wrap",marginBottom:2,minHeight:30}}>
                 <label style={{display:"flex",alignItems:"center",gap:6,fontSize:12,color:"var(--t2)",cursor:"pointer"}}>
@@ -5794,16 +6017,16 @@ function HotlistsPage(){
         </div>}
     </div>
     {/* Create hotlist modal */}
-    {modal&&<CreateHotlistModal onClose={()=>setModal(false)} onCreate={createList}/>}
+    {modal&&<CreateHotlistModal kind={kind} onClose={()=>setModal(false)} onCreate={createList}/>}
   </div>;
 }
 
-function CreateHotlistModal({onClose,onCreate}){
+function CreateHotlistModal({kind,onClose,onCreate}){
   const [name,setName]=useState("");const [desc,setDesc]=useState("");
   return <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>
     <div className="modal" style={{maxWidth:420}}>
-      <h3>New Hotlist</h3>
-      <div className="fr"><label>Hotlist name *</label><input type="text" value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Senior Ecologists for WSP UK" autoFocus/></div>
+      <h3>New {kind==="client"?"client":"candidate"} hotlist</h3>
+      <div className="fr"><label>Hotlist name *</label><input type="text" value={name} onChange={e=>setName(e.target.value)} placeholder={kind==="client"?"e.g. Heads of Asset Management":"e.g. Senior Ecologists for WSP UK"} autoFocus/></div>
       <div className="fr"><label>Description</label><textarea value={desc} onChange={e=>setDesc(e.target.value)} placeholder="Optional — what's this list for?" style={{minHeight:60}}/></div>
       <div style={{display:"flex",gap:8,marginTop:16,justifyContent:"flex-end"}}>
         <button className="btn-o" onClick={onClose}>Cancel</button>
