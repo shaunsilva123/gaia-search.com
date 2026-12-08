@@ -5384,8 +5384,8 @@ function pitchTemplate(cand){
   const lines=[
     "Hi {first_name},",
     `I'm currently working with an experienced ${role} who I thought could be of interest to {company}.`,
-    (cand.experience?`He has ${cand.experience} experience, including:`:"Their experience includes:"),
-    ((Array.isArray(cand.skills)?cand.skills:String(cand.skills||"").split(",")).map(s=>s.trim()).filter(Boolean).slice(0,6).map(s=>"• "+s).join("\n"))||"• ",
+    ...(()=>{const sk=(Array.isArray(cand.skills)?cand.skills:String(cand.skills||"").split(",")).map(s=>s.trim()).filter(Boolean).slice(0,6);
+      return sk.length?[cand.experience?`They have ${cand.experience} experience, including:`:"Their experience includes:",sk.map(s=>"• "+s).join("\n")]:["• ","• ","• "];})(),
     [cand.location&&`Location: ${cand.location}`,cand.salary_expect&&`Salary expectations: £${Number(cand.salary_expect).toLocaleString("en-GB")}+`,cand.notice&&`Notice period: ${cand.notice}`].filter(Boolean).join("\n"),
     "I appreciate you may not have an immediate requirement, but would you be open to reviewing their full profile/CV?",
     "Cheers,\nShaun"];
