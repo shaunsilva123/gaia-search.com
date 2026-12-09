@@ -260,6 +260,53 @@ body.dark .g-canvas{box-shadow:none}
   .app-content{padding:12px 12px 86px!important}
   .app-title{font-size:16px!important}
 }
+
+/* ── Phone pass 2 (Dec 2026): cards instead of wide tables, full-screen records, list→detail navigation ── */
+.mob-only,.mob-back{display:none}
+@media (max-width:760px){
+  input,select,textarea{font-size:16px!important}
+  .mob-only{display:inline-flex}
+  .mob-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;background:var(--bg);border:0.5px solid var(--brm);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;color:var(--t1);cursor:pointer;font-family:inherit}
+  .meet-row .g-num{font-size:14px!important;letter-spacing:0!important;width:46px!important}
+  .meet-row{gap:10px}
+  /* Full-screen record panels */
+  .side-drawer{width:100%!important;max-width:100%!important;left:0!important;box-shadow:none!important}
+  .side-drawer>div:first-child{padding:12px 14px 12px!important}
+  .side-drawer .reach{flex-wrap:wrap}
+  .side-drawer .reach .reach-btn{flex:1 1 auto;justify-content:center;padding:10px 12px;font-size:14px}
+  /* Candidate list: one card per person */
+  .page-head{flex-direction:column;align-items:stretch!important}
+  .page-head>div{width:100%}
+  .page-head input[type=text]{width:100%!important;flex:1 1 100%}
+  .cand-table,.cand-table tbody,.co-table,.co-table tbody{display:block;min-width:0!important;width:100%}
+  .cand-table colgroup,.cand-table thead,.co-table colgroup,.co-table thead{display:none}
+  .cand-table tr.cand-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:10px;row-gap:3px;padding:12px 14px;border-bottom:0.5px solid var(--br);align-items:center}
+  .cand-table td.td,.co-table td.td{display:block;padding:0!important;border:none!important;min-width:0;overflow:hidden}
+  .cand-table td:nth-child(1){grid-row:1/3}
+  .cand-table td:nth-child(2){grid-column:2;grid-row:1}
+  .cand-table td:nth-child(3){grid-column:2/4;grid-row:2;font-size:13px;color:var(--t2)!important;white-space:normal!important}
+  .cand-table td:nth-child(4){display:none}
+  .cand-table td:nth-child(5){grid-column:2/4;grid-row:3}
+  .cand-table td:nth-child(6){grid-column:3;grid-row:1;text-align:right}
+  .cand-table .row-acts,.co-table .row-acts,.co-table .acts{display:none!important}
+  .co-table tr.cand-row{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:4px;column-gap:10px;padding:12px 14px;border-bottom:0.5px solid var(--br)}
+  .co-table td:nth-child(1){grid-column:1;grid-row:1}
+  .co-table td:nth-child(2),.co-table td:nth-child(5),.co-table td:nth-child(6){display:none}
+  .co-table td:nth-child(3){grid-column:1/3;grid-row:2;font-size:12px}
+  .co-table td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
+  /* Hotlists: list, then open one full-screen */
+  .hotlists-wrap.has-active .hotlists-side{display:none}
+  .task-row{flex-wrap:wrap}
+  .task-row .task-acts{flex-basis:100%;padding-left:28px;gap:8px!important}
+  .task-row .task-acts button{padding:6px 10px!important;font-size:12px!important}
+  .hl-row{flex-wrap:wrap;gap:10px!important;padding:12px!important}
+  .hl-row>.av{display:none}
+  .hl-row .hl-side{flex-basis:100%;flex-direction:row!important;flex-wrap:wrap;align-items:center!important;justify-content:flex-start!important;gap:14px!important;padding-top:8px;border-top:0.5px solid var(--br);min-width:0!important}
+  .hl-row .hl-side a{max-width:100%!important}
+  /* Tasks: keep the list first; the add form opens on demand */
+  .tasks-add{display:none}
+  .tasks-add.open{display:block}
+}
 </style>
 </head>
 <body>
@@ -3650,7 +3697,7 @@ function CandidateDetailPanel({cand:candProp, onClose, onEdit, onRefresh}){
   const c=cand;
   return <>
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.35)",zIndex:500}}/>
-    <div style={{position:"fixed",top:0,right:0,bottom:0,width:470,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
+    <div className="side-drawer" style={{position:"fixed",top:0,right:0,bottom:0,width:470,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
       {/* Header */}
       <div style={{padding:"20px 20px 16px",borderBottom:"0.5px solid var(--br)",background:"var(--bg)",position:"sticky",top:0,zIndex:10}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
@@ -4325,7 +4372,7 @@ function CandidatesPage(){
     {bulkCv&&<BulkCvMatch candidates={rows} onClose={()=>setBulkCv(false)} onDone={load}/>}
     {editRow&&<CandModal cand={editRow} onClose={()=>{setEditRow(null);}} onSaved={()=>{load();setDetailCand(null);}}/>}
     {detailCand&&<CandidateDetailPanel cand={detailCand} onClose={()=>setDetailCand(null)} onEdit={c=>{setDetailCand(null);setEditRow(c);}} onRefresh={load}/>}
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:8}}>
+    <div className="page-head" style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,flexWrap:"wrap",gap:8}}>
       <span style={{fontSize:14,fontWeight:500,color:"var(--t1)"}}>Candidates ({filtered.length})</span>
       <div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}>
         <input type="text" placeholder={deep?"Search names, skills and CV text…":"Search… (or press N)"} value={search} onChange={e=>setSearch(e.target.value)} style={{width:deep?260:200}}/>
@@ -4338,8 +4385,8 @@ function CandidatesPage(){
         <button className={showFilters||activeFilters?"btn-a":"btn-o"} style={{fontSize:12,padding:"6px 12px"}} onClick={()=>setShowFilters(v=>!v)}>
           <Icon n="list" size={13}/>Filters{activeFilters?` (${activeFilters})`:""}
         </button>
-        <button className="btn-o" style={{fontSize:12}} onClick={exportCSV} title="Export to CSV"><Icon n="upload" size={13} style={{transform:"rotate(180deg)"}}/>Export CSV</button>
-        <button className="btn-o" style={{fontSize:12}} onClick={()=>setBulkCv(true)} title="Match a batch of CV files to candidates"><Icon n="doc" size={13}/>Bulk CV match</button>
+        <button className="btn-o hide-phone" style={{fontSize:12}} onClick={exportCSV} title="Export to CSV"><Icon n="upload" size={13} style={{transform:"rotate(180deg)"}}/>Export CSV</button>
+        <button className="btn-o hide-phone" style={{fontSize:12}} onClick={()=>setBulkCv(true)} title="Match a batch of CV files to candidates"><Icon n="doc" size={13}/>Bulk CV match</button>
         <button className="btn-a" onClick={()=>setModal(true)}>+ Add candidate <span style={{opacity:0.6,fontSize:10,marginLeft:2}}>N</span></button>
       </div>
     </div>
@@ -4409,7 +4456,7 @@ function CandidatesPage(){
         ?(rows.length>0
           ?<div style={{padding:"36px 20px",textAlign:"center",color:"var(--t3)",fontSize:13}}>No candidates match these filters. <span onClick={()=>{clearFilters();setSearch("");setStatusF("All");}} style={{color:ACCENT,cursor:"pointer",textDecoration:"underline"}}>Clear filters</span></div>
           :<EmptyState icon="users" title="No candidates yet" sub="Add your first candidate to get started tracking your talent pool." action="+ Add candidate" onAction={()=>setModal(true)}/>)
-        :<div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",tableLayout:"fixed",minWidth:760}}>
+        :<div style={{overflowX:"auto"}}><table className="cand-table" style={{width:"100%",borderCollapse:"collapse",tableLayout:"fixed",minWidth:760}}>
           <colgroup>
             <col style={{width:36}}/>
             <col style={{width:"28%"}}/>
@@ -4575,7 +4622,7 @@ function CompanyDetailPanel({company, onClose, onEdit, onRefresh}){
 
   return <>
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.35)",zIndex:500}}/>
-    <div style={{position:"fixed",top:0,right:0,bottom:0,width:440,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
+    <div className="side-drawer" style={{position:"fixed",top:0,right:0,bottom:0,width:440,maxWidth:"95vw",background:"var(--bg)",zIndex:501,display:"flex",flexDirection:"column",boxShadow:"-8px 0 40px rgba(0,0,0,0.15)",overflowY:"auto"}}>
       {contactModal&&<ContactModal companyId={c.id} companyName={c.name} onClose={()=>setContactModal(false)} onSaved={loadContacts}/>}
       {hlFor&&<ClientHotlistPicker contacts={hlFor} onClose={()=>setHlFor(null)}/>}
       {editContact&&<ContactModal contact={editContact} companyId={c.id} companyName={c.name} onClose={()=>setEditContact(null)} onSaved={()=>{setEditContact(null);loadContacts();}}/>}
@@ -4739,7 +4786,7 @@ function CompaniesPage(){
     {modal&&<CoModal onClose={()=>setModal(false)} onSaved={load}/>}
     {editRow&&<CoModal co={editRow} onClose={()=>setEditRow(null)} onSaved={load}/>}
     {detailCo&&<CompanyDetailPanel company={detailCo} onClose={()=>setDetailCo(null)} onEdit={c=>{setDetailCo(null);setEditRow(c);}} onRefresh={load}/>}
-    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+    <div className="page-head" style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12,gap:8}}>
       <span style={{fontSize:14,fontWeight:600,color:"var(--t1)"}}>Companies ({shown.length}{shown.length!==rows.length?` of ${rows.length}`:""})</span>
       <div className="list-tools">
         <input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="Search companies…"/>
@@ -4752,7 +4799,7 @@ function CompaniesPage(){
     <Err msg={err}/>
     <Panel title="All companies">
       {loading?<Spin/>:rows.length===0?<EmptyState icon="building" title="No companies yet" sub="Add client companies to link jobs and track your BD relationships." action="+ Add company" onAction={()=>setModal(true)}/>:
-      <div className="tbl-scroll"><table style={{width:"100%",borderCollapse:"collapse",tableLayout:"fixed",minWidth:600}}>
+      <div className="tbl-scroll"><table className="co-table" style={{width:"100%",borderCollapse:"collapse",tableLayout:"fixed",minWidth:600}}>
         <colgroup>
           <col style={{width:"24%"}}/><col style={{width:"18%"}}/><col style={{width:"24%"}}/><col style={{width:"10%"}}/><col style={{width:"12%"}}/><col style={{width:"12%"}}/>
         </colgroup>
@@ -5601,7 +5648,7 @@ function ClientHotlistPanel({list,reload,setActiveList,onBulk,shareMsg,copyShare
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:6}}>
         {rows.map(x=>{const c=x.contacts;const tone=STATUS_TONE[x.status]||["var(--bg2)","var(--t3)"];
-          return <div key={x.id} style={{background:"var(--bg)",border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",display:"flex",alignItems:"center",gap:12,opacity:x.status==="Not now"?0.65:1}}>
+          return <div key={x.id} className="hl-row" style={{background:"var(--bg)",border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",display:"flex",alignItems:"center",gap:12,opacity:x.status==="Not now"?0.65:1}}>
             <Av name={c.name} size={36}/>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontWeight:500,fontSize:13,color:"var(--t1)"}}>{c.name}</div>
@@ -5612,7 +5659,7 @@ function ClientHotlistPanel({list,reload,setActiveList,onBulk,shareMsg,copyShare
               style={{width:"auto",fontSize:12,padding:"4px 8px",borderRadius:12,border:"none",background:tone[0],color:tone[1],fontWeight:600,cursor:"pointer"}}>
               <option value="">— Status</option>{CLIENT_STATUSES.map(s=><option key={s}>{s}</option>)}
             </select>
-            <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",minWidth:120}}>
+            <div className="hl-side" style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",minWidth:120}}>
               {c.email&&<a href={`mailto:${c.email}`} style={{fontSize:11,color:ACCENT,textDecoration:"none",maxWidth:200,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>✉ {c.email}</a>}
               <button onClick={()=>{setLaterFor(x);setLaterDate(todayStr());}} style={{background:"none",border:"none",padding:0,fontSize:11,color:ACCENT,cursor:"pointer",fontFamily:"inherit"}}>⏰ Follow up later</button>
               <button onClick={()=>remove(x)} style={{background:"none",border:"0.5px solid #f09595",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"#a32d2d"}}>Remove</button>
@@ -5792,7 +5839,8 @@ function HotlistsPage(){
   const contactedCount=activeHcs.filter(hc=>hc.contacted_linkedin).length;
   const urgentCount=activeHcs.filter(hc=>hc.urgent).length;
 
-  return <div className="hotlists-wrap" style={{display:"flex",gap:16,height:"100%"}}>
+  useEffect(()=>{if(activeList&&window.innerWidth<=760){const c=document.querySelector(".app-content");c&&c.scrollTo&&c.scrollTo(0,0);window.scrollTo(0,0);}},[activeList?.id]);
+  return <div className={"hotlists-wrap"+(activeList?" has-active":"")} style={{display:"flex",gap:16,height:"100%"}}>
     {/* Contact-later scheduler */}
     {bulkMove&&(()=>{
       const others=lists.filter(l=>l.id!==activeList?.id&&(l.kind||"candidate")===(activeList?.kind||"candidate"));
@@ -5906,6 +5954,7 @@ function HotlistsPage(){
     </div>
     {/* Main panel */}
     <div style={{flex:1,minWidth:0}}>
+      {activeList&&<button className="mob-back" onClick={()=>{setActiveList(null);setPicked(new Set());}}>← All hotlists</button>}
       {!activeList
         ?<div style={{background:"var(--bg2)",borderRadius:10,padding:"48px 20px",textAlign:"center",color:"var(--t3)"}}>
             <div style={{fontSize:32,marginBottom:12}}>🔥</div>
@@ -5968,7 +6017,7 @@ function HotlistsPage(){
                 const dead=hc.not_interested;
                 const bg=dead?"rgba(120,20,20,0.16)":urgent?"rgba(192,57,43,0.10)":done?"rgba(95,169,43,0.12)":"var(--bg)";
                 const bd=dead?"0.5px solid rgba(120,20,20,0.55)":urgent?"0.5px solid rgba(192,57,43,0.5)":done?"0.5px solid rgba(95,169,43,0.45)":"0.5px solid var(--br)";
-                return <div key={hc.id} style={{
+                return <div key={hc.id} className="hl-row" style={{
                   background:bg,border:bd,
                   borderRadius:10,padding:"12px 16px",display:"flex",alignItems:"center",gap:12,transition:"background 0.15s,border-color 0.15s"}}>
                 <input type="checkbox" title="Select for bulk move" checked={picked.has(hc.id)} onChange={()=>togglePick(hc.id)}
@@ -6002,7 +6051,7 @@ function HotlistsPage(){
                     border:dead?"none":"1px solid var(--brm)",
                     background:dead?"#7a1414":"transparent",
                     color:dead?"#fff":"var(--t3)",fontWeight:800,fontSize:15,lineHeight:1}}>✕</button>
-                <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
+                <div className="hl-side" style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                   <Pill label={c.status||"New"}/>
                   <button onClick={()=>{setLaterFor(hc);setLaterDate(todayStr());setLaterTime("");}}
                     style={{background:"none",border:"none",padding:0,fontSize:11,color:ACCENT,cursor:"pointer",fontFamily:"inherit"}}>⏰ Contact later</button>
@@ -6659,6 +6708,7 @@ function sendNotif(title,body){
 }
 
 function TasksPage(){
+  const [addOpen,setAddOpen]=useState(false);
   const [tasks,setTasks]=useState([]);const [loading,setLoading]=useState(true);
   const [text,setText]=useState("");const [due,setDue]=useState(todayStr());
   const [dueTime,setDueTime]=useState("");const [priority,setPriority]=useState("normal");
@@ -6796,7 +6846,7 @@ function TasksPage(){
   const renderTask=(t)=>{
     const dl=dueLabel(t.due_date,t.due_time);
     const ps=PRIORITY_STYLES[t.priority||"normal"];
-    return <div key={t.id} onClick={selMode?()=>togglePick(t.id):undefined} style={{position:"relative",display:"flex",alignItems:"center",gap:10,padding:"11px 14px",borderBottom:"0.5px solid var(--br)",background:selMode&&sel.has(t.id)?"rgba(95,169,43,0.12)":dl?.overdue?"rgba(226,75,74,0.05)":"transparent",cursor:selMode?"pointer":"default"}}>
+    return <div key={t.id} className="task-row" onClick={selMode?()=>togglePick(t.id):undefined} style={{position:"relative",display:"flex",alignItems:"center",gap:10,padding:"11px 14px",borderBottom:"0.5px solid var(--br)",background:selMode&&sel.has(t.id)?"rgba(95,169,43,0.12)":dl?.overdue?"rgba(226,75,74,0.05)":"transparent",cursor:selMode?"pointer":"default"}}>
       {selMode&&<input type="checkbox" checked={sel.has(t.id)} onChange={()=>togglePick(t.id)} onClick={e=>e.stopPropagation()} style={{width:16,height:16,accentColor:ACCENT,flexShrink:0,cursor:"pointer"}}/>}
       <div onClick={selMode?undefined:()=>toggle(t)} style={{width:18,height:18,borderRadius:4,border:"0.5px solid var(--brm)",cursor:selMode?"inherit":"pointer",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",background:t.done?"#1d9e75":"transparent",opacity:selMode?0.5:1}}>
         {t.done&&<span style={{color:"#fff",fontSize:11}}>✓</span>}
@@ -6812,7 +6862,7 @@ function TasksPage(){
             style={{fontSize:11,background:"rgba(95,169,43,0.14)",color:"#2e7a2c",padding:"1px 7px",borderRadius:8,cursor:"pointer"}}>👤 {t.candidate_name||"Candidate"} →</span>}
         </div>
       </div>
-      <div style={{display:"flex",gap:4,flexShrink:0}}>
+      <div className="task-acts" style={{display:"flex",gap:4,flexShrink:0}}>
         {!t.done&&!selMode&&<button className="btn-o" title="Contact later — pick a new date" style={{padding:"3px 8px",fontSize:11,whiteSpace:"nowrap"}} onClick={e=>{e.stopPropagation();openLater(t);}}>📅 Contact later</button>}
         {!t.done&&!selMode&&t.due_date&&<button className="btn-o" title="Add to Outlook calendar (untimed tasks go in at 8:00am)" style={{padding:"3px 8px",fontSize:11,whiteSpace:"nowrap"}} onClick={e=>{e.stopPropagation();window.open(outlookLink(t),"_blank","noopener");}}>📆 Outlook</button>}
         {!t.done&&<button className="btn-o" title="Snooze for a few minutes" style={{padding:"3px 7px",fontSize:11}} onClick={()=>setSnoozeId(snoozeId===t.id?null:t.id)}>⏰</button>}
@@ -6912,6 +6962,8 @@ function TasksPage(){
     </div>}
 
     {/* Add task */}
+    <button className="mob-only btn-a" style={{width:"100%",justifyContent:"center",marginBottom:12,padding:"10px 12px",fontSize:14}} onClick={()=>setAddOpen(v=>!v)}>{addOpen?"Close":"+ Add task or reminder"}</button>
+    <div className={"tasks-add"+(addOpen?" open":"")}>
     <Panel title="Add task or reminder" style={{marginBottom:12}}>
       <div style={{padding:14,display:"flex",flexDirection:"column",gap:10}}>
         <input type="text" value={text} onChange={e=>setText(e.target.value)} placeholder="What needs doing? e.g. Follow up with Barclays re: Sophie Archer" onKeyDown={e=>e.key==="Enter"&&add()}/>
@@ -6949,6 +7001,7 @@ function TasksPage(){
         <Err msg={err}/>
       </div>
     </Panel>
+    </div>
 
     {/* Filter tabs */}
     <div style={{display:"flex",gap:6,marginBottom:10,flexWrap:"wrap"}}>
