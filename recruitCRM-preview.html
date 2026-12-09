@@ -296,6 +296,10 @@ body.dark .g-canvas{box-shadow:none}
   .co-table td:nth-child(4){grid-column:2;grid-row:1;text-align:right}
   /* Hotlists: list, then open one full-screen */
   .hotlists-wrap.has-active .hotlists-side{display:none}
+  .hl-row{flex-wrap:wrap;gap:10px!important;padding:12px!important}
+  .hl-row>.av{display:none}
+  .hl-row .hl-side{flex-basis:100%;flex-direction:row!important;flex-wrap:wrap;align-items:center!important;justify-content:flex-start!important;gap:14px!important;padding-top:8px;border-top:0.5px solid var(--br);min-width:0!important}
+  .hl-row .hl-side a{max-width:100%!important}
   /* Tasks: keep the list first; the add form opens on demand */
   .tasks-add{display:none}
   .tasks-add.open{display:block}
@@ -5641,7 +5645,7 @@ function ClientHotlistPanel({list,reload,setActiveList,onBulk,shareMsg,copyShare
       </div>
       <div style={{display:"flex",flexDirection:"column",gap:6}}>
         {rows.map(x=>{const c=x.contacts;const tone=STATUS_TONE[x.status]||["var(--bg2)","var(--t3)"];
-          return <div key={x.id} style={{background:"var(--bg)",border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",display:"flex",alignItems:"center",gap:12,opacity:x.status==="Not now"?0.65:1}}>
+          return <div key={x.id} className="hl-row" style={{background:"var(--bg)",border:"0.5px solid var(--br)",borderRadius:10,padding:"10px 14px",display:"flex",alignItems:"center",gap:12,opacity:x.status==="Not now"?0.65:1}}>
             <Av name={c.name} size={36}/>
             <div style={{flex:1,minWidth:0}}>
               <div style={{fontWeight:500,fontSize:13,color:"var(--t1)"}}>{c.name}</div>
@@ -5652,7 +5656,7 @@ function ClientHotlistPanel({list,reload,setActiveList,onBulk,shareMsg,copyShare
               style={{width:"auto",fontSize:12,padding:"4px 8px",borderRadius:12,border:"none",background:tone[0],color:tone[1],fontWeight:600,cursor:"pointer"}}>
               <option value="">— Status</option>{CLIENT_STATUSES.map(s=><option key={s}>{s}</option>)}
             </select>
-            <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",minWidth:120}}>
+            <div className="hl-side" style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end",minWidth:120}}>
               {c.email&&<a href={`mailto:${c.email}`} style={{fontSize:11,color:ACCENT,textDecoration:"none",maxWidth:200,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>✉ {c.email}</a>}
               <button onClick={()=>{setLaterFor(x);setLaterDate(todayStr());}} style={{background:"none",border:"none",padding:0,fontSize:11,color:ACCENT,cursor:"pointer",fontFamily:"inherit"}}>⏰ Follow up later</button>
               <button onClick={()=>remove(x)} style={{background:"none",border:"0.5px solid #f09595",borderRadius:5,padding:"2px 7px",fontSize:10,cursor:"pointer",color:"#a32d2d"}}>Remove</button>
@@ -6010,7 +6014,7 @@ function HotlistsPage(){
                 const dead=hc.not_interested;
                 const bg=dead?"rgba(120,20,20,0.16)":urgent?"rgba(192,57,43,0.10)":done?"rgba(95,169,43,0.12)":"var(--bg)";
                 const bd=dead?"0.5px solid rgba(120,20,20,0.55)":urgent?"0.5px solid rgba(192,57,43,0.5)":done?"0.5px solid rgba(95,169,43,0.45)":"0.5px solid var(--br)";
-                return <div key={hc.id} style={{
+                return <div key={hc.id} className="hl-row" style={{
                   background:bg,border:bd,
                   borderRadius:10,padding:"12px 16px",display:"flex",alignItems:"center",gap:12,transition:"background 0.15s,border-color 0.15s"}}>
                 <input type="checkbox" title="Select for bulk move" checked={picked.has(hc.id)} onChange={()=>togglePick(hc.id)}
@@ -6044,7 +6048,7 @@ function HotlistsPage(){
                     border:dead?"none":"1px solid var(--brm)",
                     background:dead?"#7a1414":"transparent",
                     color:dead?"#fff":"var(--t3)",fontWeight:800,fontSize:15,lineHeight:1}}>✕</button>
-                <div style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
+                <div className="hl-side" style={{display:"flex",flexDirection:"column",gap:4,alignItems:"flex-end"}}>
                   <Pill label={c.status||"New"}/>
                   <button onClick={()=>{setLaterFor(hc);setLaterDate(todayStr());setLaterTime("");}}
                     style={{background:"none",border:"none",padding:0,fontSize:11,color:ACCENT,cursor:"pointer",fontFamily:"inherit"}}>⏰ Contact later</button>
