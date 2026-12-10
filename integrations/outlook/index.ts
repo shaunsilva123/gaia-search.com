@@ -253,7 +253,9 @@ Deno.serve(async (req) => {
         await graph("/me/sendMail", { method: "POST", body: JSON.stringify({
           message: { subject: body.subject, body: body.html ? { contentType: "HTML", content: body.html } : { contentType: "Text", content: body.body || "" },
             toRecipients: to.map((a: string) => ({ emailAddress: { address: a } })),
-            ccRecipients: (body.cc || []).map((a: string) => ({ emailAddress: { address: a } })) },
+            ccRecipients: (body.cc || []).map((a: string) => ({ emailAddress: { address: a } })),
+            // Scheduled send: Exchange holds the message in the Outbox until this UTC time (PidTagDeferredSendTime)
+            ...(body.deferUntil ? { singleValueExtendedProperties: [{ id: "SystemTime 0x3FEF", value: new Date(body.deferUntil).toISOString() }] } : {}) },
           saveToSentItems: true }) });
         // log it straight away so the scorecard updates without waiting for the next sync
         // @ts-ignore EdgeRuntime is provided by Supabase
