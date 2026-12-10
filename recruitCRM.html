@@ -5412,14 +5412,17 @@ const EMAIL_SIG_TEXT="Shaun Silva | FOUNDER\n07484 855801 · shaun.silva@gaia-se
 const EMAIL_FONT="font-family:Aptos,Aptos_EmbeddedFont,Aptos_MSFontService,Calibri,Helvetica,sans-serif;font-size:12pt;color:rgb(0,0,0)";
 const EMAIL_SIG_HTML=`<table style="text-align:left;color:rgb(58,58,58);border-collapse:collapse;border-spacing:0px"><tbody><tr><td style="line-height:22px;color:rgb(26,26,26)"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:15px"><b>Shaun Silva</b> <span style="color:rgb(170,170,170)">|</span> <span style="font-size:10px;letter-spacing:1.5px;color:rgb(90,90,90)">FOUNDER</span></div></td></tr><tr><td style="padding-top:8px;padding-bottom:6px"><a href="https://gaia-search.com/?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=logo" style="text-decoration:none"><img src="https://gaia-search.com/email/logo-stacked.png" width="76" height="64" alt="Gaia Search" style="display:block;width:76px;height:64px;border:0"></a></td></tr><tr><td style="line-height:20px;white-space:nowrap;padding-top:4px"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:13px"><a href="tel:+447484855801" style="color:rgb(58,58,58);text-decoration:none">07484 855801</a>  ·  <a href="mailto:shaun.silva@gaia-search.com" style="color:rgb(58,58,58);text-decoration:none">shaun.silva@gaia-search.com</a>  ·  <a href="https://gaia-search.com/?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=website" style="color:rgb(58,58,58);text-decoration:none">gaia-search.com</a></div></td></tr><tr><td style="line-height:20px;white-space:nowrap;padding-top:8px"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:13px"><a href="https://gaia-search.com/jobs.html?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=live_roles" style="color:rgb(63,127,51);text-decoration:none">Live roles</a>  ·  <a href="https://gaia-search.com/?utm_source=email_signature&amp;utm_medium=email&amp;utm_campaign=hiring#contact" style="color:rgb(63,127,51);text-decoration:none">Hiring? Let's talk</a>  ·  <a href="https://www.linkedin.com/in/shaun-s-48372b211/" style="color:rgb(63,127,51);text-decoration:none">LinkedIn</a></div></td></tr><tr><td style="line-height:17px;padding-top:12px;color:rgb(58,58,58)"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:12px">Specialist recruitment for UK environmental consultancies and renewable energy developers.</div></td></tr><tr><td style="line-height:16px;padding-top:8px;color:rgb(95,95,95)"><div style="font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:11px">Gaia Search Ltd · Registered in England &amp; Wales No. 15162203<br>Registered office: 71-75 Shelton Street, London WC2H 9JQ · <a href="https://gaia-search.com/privacy.html" style="color:rgb(95,95,95)">Privacy</a></div></td></tr></tbody></table>`;
 const escHtmlE=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+// **text** → bold in the HTML email; stripped to plain text in the text-only copy
+const fmtLineE=l=>escHtmlE(l).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+const stripBoldE=t=>String(t||"").replace(/\*\*(.+?)\*\*/g,"$1");
 // Plain text → email HTML in Shaun's house style (Aptos 12pt, black), "• " lines become bullets
 function textToEmailHtml(text){
   const blocks=String(text||"").replace(/\r/g,"").split(/\n{2,}/);
   const out=blocks.map(b=>{
     const lines=b.split("\n");
     if(lines.every(l=>/^\s*[•\-*]\s+/.test(l)))
-      return `<ul style="margin:0 0 1em 0">${lines.map(l=>`<li style="${EMAIL_FONT}">${escHtmlE(l.replace(/^\s*[•\-*]\s+/,""))}</li>`).join("")}</ul>`;
-    return `<div style="${EMAIL_FONT};margin:0 0 1em 0">${lines.map(escHtmlE).join("<br>")}</div>`;
+      return `<ul style="margin:0 0 1em 0">${lines.map(l=>`<li style="${EMAIL_FONT}">${fmtLineE(l.replace(/^\s*[•\-*]\s+/,""))}</li>`).join("")}</ul>`;
+    return `<div style="${EMAIL_FONT};margin:0 0 1em 0">${lines.map(fmtLineE).join("<br>")}</div>`;
   }).join("");
   return `${out}<div style="${EMAIL_FONT}"><br></div>${EMAIL_SIG_HTML}`;
 }
@@ -5478,7 +5481,7 @@ Output exactly: first line "Subject: <subject>", a blank line, then the email bo
       res[r.key]="sending";setResults({...res});
       const subj=mergeFields(subject,r),txt=mergeFields(body,r);
       try{
-        await outlookCall({action:"send",to:[r.email],subject:subj,body:`${txt}\n\n${EMAIL_SIG_TEXT}`,html:textToEmailHtml(txt)});
+        await outlookCall({action:"send",to:[r.email],subject:subj,body:`${stripBoldE(txt)}\n\n${EMAIL_SIG_TEXT}`,html:textToEmailHtml(txt)});
         res[r.key]="sent";
         if(isClient){
           const upd={status:"Pitched",pitched_at:new Date().toISOString(),contacted:true,contacted_at:new Date().toISOString()};
@@ -5522,7 +5525,7 @@ Output exactly: first line "Subject: <subject>", a blank line, then the email bo
               </div>}
           </div>}
           <div><label className="lbl">Subject</label><input value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Subject"/></div>
-          <div><label className="lbl">Message — use {"{first_name}"}{isClient?<> and {"{company}"}</>:null}; lines starting "• " become bullets</label>
+          <div><label className="lbl">Message — use {"{first_name}"}{isClient?<> and {"{company}"}</>:null}; lines starting "• " become bullets; **text** = bold</label>
             <textarea rows={14} value={body} onChange={e=>setBody(e.target.value)} style={{fontFamily:"inherit"}}/></div>
           <div style={{fontSize:11,color:"var(--t3)"}}>Your email signature is added automatically.</div>
           <details><summary style={{fontSize:12,color:"var(--t2)",cursor:"pointer"}}>Preview for {sample.name||"first recipient"}</summary>
