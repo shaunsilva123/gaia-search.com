@@ -5455,6 +5455,10 @@ function BulkEmailModal({list,onClose,onDone}){
   const [ai,setAi]=useState(false);const [err,setErr]=useState("");
   const [stage,setStage]=useState("edit"); // edit → confirm → sending → done
   const [results,setResults]=useState({});
+  // Pacing: Microsoft blocks mailboxes that fire lots of cold emails in a burst
+  const MAX_BATCH=20,DAILY_CAP=60,GAP_MIN=45,GAP_MAX=90;
+  const [sentToday,setSentToday]=useState(0);const [nextIn,setNextIn]=useState(0);const stopRef=React.useRef(false);
+  useEffect(()=>{const d=new Date();d.setHours(0,0,0,0);db.from("activity_log").select("id",{count:"exact",head:true}).eq("activity_type","Email").like("body","Bulk email from hotlist%").gte("created_at",d.toISOString()).then(({count})=>setSentToday(count||0));},[]);
   useEffect(()=>{if(isClient)allRows(()=>db.from("candidates").select("id,name,role,current_employer,location,experience,salary_expect,notice,skills,notes,status").order("name").order("id")).then(({data})=>setCands(data||[]));},[]);
   // Skip people who've already had this candidate's profile
   useEffect(()=>{if(cand&&isClient)setSel(new Set(recips.filter(r=>r.email&&r.pitchedId!==cand.id).map(r=>r.key)));},[cand?.id]);
@@ -5474,10 +5478,13 @@ Output exactly: first line "Subject: <subject>", a blank line, then the email bo
     setAi(false);
   };
   const chosen=recips.filter(r=>sel.has(r.key)&&r.email);
+  const leftToday=Math.max(0,DAILY_CAP-sentToday);
+  const overBatch=chosen.length>MAX_BATCH,overDay=chosen.length>leftToday;
   const sample=chosen[0]||recips[0]||{first:"Alex",company:"Company"};
   const send=async()=>{
-    setStage("sending");const res={};
-    for(const r of chosen){
+    setStage("sending");const res={};stopRef.current=false;
+    for(let i=0;i<chosen.length;i++){const r=chosen[i];
+      if(stopRef.current){res[r.key]="not sent (stopped)";continue;}
       res[r.key]="sending";setResults({...res});
       const subj=mergeFields(subject,r),txt=mergeFields(body,r);
       try{
@@ -5493,8 +5500,13 @@ Output exactly: first line "Subject: <subject>", a blank line, then the email bo
         }
       }catch(e){res[r.key]="failed: "+e.message;}
       setResults({...res});
-      await new Promise(z=>setTimeout(z,1200));
+      if(i<chosen.length-1&&!stopRef.current){
+        let w=GAP_MIN+Math.floor(Math.random()*(GAP_MAX-GAP_MIN+1));
+        while(w>0&&!stopRef.current){setNextIn(w);await new Promise(z=>setTimeout(z,1000));w--;}
+        setNextIn(0);
+      }
     }
+    for(const r of chosen)if(!res[r.key])res[r.key]="not sent (stopped)";setResults({...res});
     if(isClient&&cand){
       const n=Object.values(res).filter(v=>v==="sent").length;
       if(n)await db.from("activity_log").insert({entity_type:"candidate",entity_id:cand.id,entity_name:cand.name,activity_type:"Email",subject:`Profile sent to ${n} contact${n!==1?"s":""}`,body:`Hotlist "${list.name}": ${chosen.filter(r=>res[r.key]==="sent").map(r=>`${r.name} (${r.company})`).join(", ")}`});
@@ -5506,7 +5518,8 @@ Output exactly: first line "Subject: <subject>", a blank line, then the email bo
   return ReactDOM.createPortal(<div className="modal-overlay" style={{zIndex:1500}} onClick={e=>{if(e.target===e.currentTarget&&stage!=="sending")onClose();}}>
     <div className="modal" style={{maxWidth:820,width:"95vw",maxHeight:"92vh",overflowY:"auto"}}>
       <h3 style={{marginBottom:4}}>✉ Bulk email — {list.name}</h3>
-      <div style={{fontSize:12,color:"var(--t2)",marginBottom:14}}>Each person gets their own email from your Outlook (no CC/BCC), personalised with their first name{isClient?" and company":""}. Everything lands in Sent Items and is logged in the CRM.</div>
+      <div style={{fontSize:12,color:"var(--t2)",marginBottom:8}}>Each person gets their own email from your Outlook (no CC/BCC), personalised with their first name{isClient?" and company":""}. Everything lands in Sent Items and is logged in the CRM.</div>
+      <div style={{fontSize:12,background:"rgba(186,117,23,0.10)",color:"#7a4a08",borderRadius:8,padding:"7px 10px",marginBottom:14}}>🛡 To avoid Microsoft's spam block, emails go out one every {GAP_MIN}–{GAP_MAX} seconds, max {MAX_BATCH} per send and {DAILY_CAP} per day. Sent today: <b>{sentToday}</b> · {leftToday} left. Keep this window open while it sends.</div>
       {stage==="edit"||stage==="confirm"?<div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 250px",gap:16}}>
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
           {isClient&&<div>
@@ -5560,8 +5573,11 @@ Output exactly: first line "Subject: <subject>", a blank line, then the email bo
       <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:14,alignItems:"center"}}>
         {stage==="done"&&<span style={{fontSize:13,color:failN?"#a32d2d":"#3b6d11",marginRight:"auto"}}>✓ Sent {sentN}{failN?` · ${failN} failed`:""}</span>}
         {stage==="edit"&&<><button className="btn-o" onClick={onClose}>Cancel</button>
-          <button className="btn-a" disabled={!chosen.length||!subject.trim()||!body.trim()} onClick={()=>setStage("confirm")}>Review & send ({chosen.length})</button></>}
-        {stage==="confirm"&&<><span style={{fontSize:12,color:"var(--t2)",marginRight:"auto"}}>Send {chosen.length} separate email{chosen.length!==1?"s":""} now from your Outlook?</span>
+          {(overBatch||overDay)&&<span style={{fontSize:12,color:"#a32d2d",marginRight:"auto"}}>{overDay?`Only ${leftToday} more today — untick ${chosen.length-leftToday}`:`Max ${MAX_BATCH} per send — untick ${chosen.length-MAX_BATCH}`}</span>}
+          <button className="btn-a" disabled={!chosen.length||!subject.trim()||!body.trim()||overBatch||overDay} onClick={()=>setStage("confirm")}>Review & send ({chosen.length})</button></>}
+        {stage==="sending"&&<><span style={{fontSize:12,color:"var(--t2)",marginRight:"auto"}}>{sentN} of {chosen.length} sent{nextIn?` · next in ${nextIn}s`:""} — keep this window open</span>
+          <button className="btn-o" onClick={()=>{stopRef.current=true;}}>Stop after current</button></>}
+        {stage==="confirm"&&<><span style={{fontSize:12,color:"var(--t2)",marginRight:"auto"}}>Send {chosen.length} separate email{chosen.length!==1?"s":""} from your Outlook, spaced out over about {Math.round(chosen.length*((GAP_MIN+GAP_MAX)/2)/60)} min?</span>
           <button className="btn-o" onClick={()=>setStage("edit")}>Back</button>
           <button className="btn-a" onClick={send}>Yes, send {chosen.length}</button></>}
         {stage==="done"&&<button className="btn-a" onClick={onClose}>Done</button>}
